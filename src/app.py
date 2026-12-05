@@ -206,22 +206,22 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                 
  # ---------- box speicher ----------
         with st.container(border=True):
-            st.subheader("coming soon: Speicher & Reserve")
+            st.subheader("Im Bau: Speicher & Reserve")
             col_links, col_mitte = st.columns(2)
 
             with col_links:
-                st.markdown("**Kurzzeitspeicher (Batterie / Pumpspeicher)**")
+                st.markdown("**Kurzzeitspeicher (Batterie)**")
                 speicher_kurz_kapazitaet_gwh = st.number_input(
                     "Kapazität Kurzzeitspeicher [GWh]",
                     min_value=0.0,
-                    value=0.0,
-                    step=0.0,
+                    value=435.0,
+                    step=5.0,
                 )
                 speicher_kurz_leistung_gw = st.number_input(
                     "Lade-/Entladeleistung [GW]",
                     min_value=0.0,
-                    value=0.0,
-                    step=1.0,
+                    value=102.0,
+                    step=5.0,
                 )
 
             with col_mitte:
@@ -229,25 +229,25 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                 speicher_lang_kapazitaet_twh = st.number_input(
                     "Kapazität Langzeitspeicher [TWh]",
                     min_value=0.0,
-                    value=0.0,
-                    step=1.0,
+                    value=80.0,
+                    step=5.0,
                 )
                 speicher_lang_laden_gw = st.number_input(
                     "Elektrolyseur-Leistung (Laden) [GW]",
                     min_value=0.0,
-                    value=0.0,
+                    value=37.0,
                     step=1.0,
                 )
                 speicher_lang_entladen_gw = st.number_input(
                     "Rückverstromung (Entladen) [GW]",
                     min_value=0.0,
-                    value=0.0,
+                    value=38.0,
                     step=1.0,
                 )
                 reserve_leistung_gw = st.number_input(
                     "Reservekraftwerke [GW]",
                     min_value=0.0,
-                    value=0.0,
+                    value=58.5,
                     step=1.0,
                 )
 
@@ -258,38 +258,38 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     eta_kurz_ges = st.number_input(
                         "Wirkungsgrad Kurzzeit [%]",
                         min_value=0.0,
-                        max_value=1.0,
-                        value=0.0,
+                        max_value=100.0,
+                        value=85,
                         step=1.0,
                     )
                 with col_mitte:
                     eta_lang_laden = st.number_input(
                         "Wirkungsgrad H2-Laden [%]",
                         min_value=0.0,
-                        max_value=0.0,
-                        value=0.0,
+                        max_value=100.0,
+                        value=68.4,
                         step=1.0,
                     )
                     eta_lang_entladen = st.number_input(
                         "Wirkungsgrad H2-Entladen [%]",
                         min_value=0.0,
-                        max_value=0.0,
-                        value=0.0,
+                        max_value=100.0,
+                        value=62.0,
                         step=1.0,
                     )
                 with col_rechts:
                     eta_reserve = st.number_input(
                         "Wirkungsgrad Reserve [%]",
                         min_value=0.0,
-                        max_value=0.0,
-                        value=0.0,
+                        max_value=100.0,
+                        value=62.0,
                         step=1.0,
                     )
                     co2_faktor_g_kwh = st.number_input(
-                        "CO2-Faktor Reserve [g/kWh]",
+                        "CO2-Faktor Reserve von Erdgas [g/kWh]",
                         min_value=0.0,
-                        value=0.0,
-                        step=1.0,
+                        value=380.0,
+                        step=10.0,
                     )    
                 
                 #-----------------------
