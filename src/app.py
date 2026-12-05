@@ -214,7 +214,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                 speicher_kurz_kapazitaet_gwh = st.number_input(
                     "Kapazität Kurzzeitspeicher [GWh]",
                     min_value=0.0,
-                    value=435.0,
+                    value=480.0,
                     step=5.0,
                 )
                 speicher_kurz_leistung_gw = st.number_input(
@@ -257,22 +257,22 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                 with col_links:
                     eta_kurz_ges = st.number_input(
                         "Wirkungsgrad Kurzzeit [%]",
-                        min_value=0.0,
+                        min_value=0.01,
                         max_value=100.0,
-                        value=85,
+                        value=88.0,
                         step=1.0,
                     )
                 with col_mitte:
                     eta_lang_laden = st.number_input(
                         "Wirkungsgrad H2-Laden [%]",
-                        min_value=0.0,
+                        min_value=0.01,
                         max_value=100.0,
                         value=68.4,
                         step=1.0,
                     )
                     eta_lang_entladen = st.number_input(
                         "Wirkungsgrad H2-Entladen [%]",
-                        min_value=0.0,
+                        min_value=0.01,
                         max_value=100.0,
                         value=62.0,
                         step=1.0,
@@ -280,14 +280,14 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                 with col_rechts:
                     eta_reserve = st.number_input(
                         "Wirkungsgrad Reserve [%]",
-                        min_value=0.0,
+                        min_value=0.01,
                         max_value=100.0,
                         value=62.0,
                         step=1.0,
                     )
                     co2_faktor_g_kwh = st.number_input(
                         "CO2-Faktor Reserve von Erdgas [g/kWh]",
-                        min_value=0.0,
+                        min_value=0.01,
                         value=380.0,
                         step=10.0,
                     )    
