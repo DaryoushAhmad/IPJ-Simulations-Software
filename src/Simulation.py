@@ -1,3 +1,5 @@
+# Darys Eier
+
 from DataFunktionen import setUpErzeugerProfil
 from DunkelflautenSimulation import simuliereDunkelflauten
 from HellbriesenSimulation import simuliereHellbriesen
