@@ -1,9 +1,8 @@
 from DataFunktionen import setUpErzeugerProfil
 from DunkelflautenSimulation import simuliereDunkelflauten
-import streamlit as st
+from HellbriesenSimulation import simuliereHellbriesen
 #app starten: python -m streamlit run src/app.py
 
-@st.cache_data(show_spinner=False)
 def simuliere_ee(leistung_pv, leistung_onshore, leistung_offshore, leistung_biomasse, leistung_wasserkraft,verbrauchsReferenzJahr ,gesamtVerbrauchIn_TWh, zielJahr=2035 ):
     """Simuliert MWh je Viertelstunde aus installierten Leistungen in GW."""
     # Profilwerte in Prozent: / 100 * 1000 MW/GW * 0.25 h = Faktor 2.5.
@@ -156,10 +155,28 @@ def simuliere_ee(leistung_pv, leistung_onshore, leistung_offshore, leistung_biom
             maxAenderung=1.0,
             seed=None
         )
+
+        dfSimulation = simuliereHellbriesen(
+            dfSimulation,
+            leistung_pv,
+            leistung_onshore,
+            leistung_offshore,
+            maxAenderung = 1.0,
+            seed=None
+        )
         
+        # Summe nach der Hellbriesen-Anpassung erneut berechnen.
+        dfSimulation["Wind + PV [MWh]"] = (
+            dfSimulation["PV [MWh]"]
+            + dfSimulation["Wind Onshore [MWh]"]
+            + dfSimulation["Wind Offshore [MWh]"]
+        )
+
         # EE Erzeugung berechnen
         dfSimulation["EE_Erzeugung [MWh]"] = (
-            dfSimulation["Wind + PV [MWh]"]
+            dfSimulation["PV [MWh]"]
+            + dfSimulation["Wind Onshore [MWh]"]
+            + dfSimulation["Wind Offshore [MWh]"]
             + dfSimulation["Biomasse [MWh]"]
             + dfSimulation["Wasserkraft [MWh]"]
         )
@@ -214,6 +231,7 @@ def simuliere_ee(leistung_pv, leistung_onshore, leistung_offshore, leistung_biom
             * 100
         )
 
+        print("==================================Dunkelflauten============================================")
         print("Viertelstunden mit Dunkelflaute:", anzahlDunkelflautenViertelstunden)
         print("Anteil Dunkelflauten [%]:", anteilDunkelflauten)
 
@@ -223,6 +241,32 @@ def simuliere_ee(leistung_pv, leistung_onshore, leistung_offshore, leistung_biom
         ).sum()
 
         print("Anzahl Dunkelflauten:", anzahlDunkelflauten)
+        print("==================================Hellbriesen============================================")
+
+        for erzeuger in ["PV", "Onshore", "Offshore"]:
+            spalte = f"Hellbrise {erzeuger}"
+
+            anzahlHellbriesenViertelstunden = (
+                dfSimulation[spalte] == 1
+            ).sum()
+
+            anteilHellbriesen = (
+                anzahlHellbriesenViertelstunden
+                / len(dfSimulation)
+                * 100
+            )
+
+            anzahlHellbriesen = (
+                (dfSimulation[spalte] == 1)
+                & (dfSimulation[spalte].shift(1) != 1)
+            ).sum()
+
+            print(f"Viertelstunden mit Hellbrise ({erzeuger}):",
+                anzahlHellbriesenViertelstunden)
+            print(f"Anteil Hellbriesen ({erzeuger}) [%]:",
+                anteilHellbriesen)
+            print(f"Anzahl Hellbriesen ({erzeuger}):",
+                anzahlHellbriesen)
 
         dfSimulationen[jahr] = dfSimulation
 

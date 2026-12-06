@@ -410,6 +410,75 @@ def plot_verbrauch_referenz(df):
 
 
 
+def hellbriesen_graph(df, erzeuger=None):
+    """Wie der Dunkelflauten-Plot, mit Einzelkurven und Maximum je Ereignis."""
+    from HellbriesenSimulation import ERZEUGUNGSSPALTEN
+
+    if erzeuger is None:
+        erzeuger = list(ERZEUGUNGSSPALTEN)
+    farben = {"PV": "#d99b00", "Onshore": "#2980b9", "Offshore": "#16a085"}
+    fig = make_subplots(
+        rows=2, cols=1, shared_xaxes=True,
+        row_heights=[0.75, 0.25], vertical_spacing=0.08,
+        subplot_titles=("Erzeugung je Erzeuger", "Hellbrise je Viertelstunde"),
+    )
+    if df.empty:
+        fig.add_annotation(text="Keine Simulationsdaten vorhanden", showarrow=False)
+        return fig
+
+    # Positionsindex verhindert Mehrdeutigkeiten bei mehrfachen DataFrame-Indizes.
+    df = df.reset_index(drop=True)
+    zeit = df["Viertelstunde (Beginn)"]
+    if not pd.api.types.is_datetime64_any_dtype(zeit):
+        zeit = pd.to_datetime("2000 " + zeit, format="%Y %d.%m. %H:%M")
+    zeit_stufen = zeit.tolist() + [zeit.iloc[-1] + pd.Timedelta(minutes=15)]
+
+    for quelle in erzeuger:
+        werte = df[ERZEUGUNGSSPALTEN[quelle]]
+        aktiv = df[f"Hellbrise {quelle}"].eq(1)
+        status_text = aktiv.map({True: "Ja", False: "Nein"}).tolist()
+        status_text.append(status_text[-1])
+        fig.add_trace(go.Scatter(
+            x=zeit_stufen, y=werte.tolist() + [werte.iloc[-1]],
+            mode="lines", name=quelle, legendgroup=quelle,
+            line=dict(color=farben[quelle], width=1.5, shape="hv"),
+            customdata=status_text,
+            hovertemplate=("%{x|%d.%m. %H:%M}<br>" + quelle
+                           + ": %{y:.2f} MWh<br>Hellbrise: %{customdata}<extra></extra>"),
+        ), row=1, col=1)
+
+        # Bei gleichen Maxima wird die erste Viertelstunde des Ereignisses markiert.
+        ereignis = aktiv.ne(aktiv.shift()).cumsum()
+        peaks = werte[aktiv].groupby(ereignis[aktiv]).idxmax().tolist()
+        fig.add_trace(go.Scatter(
+            x=zeit.loc[peaks], y=werte.loc[peaks], mode="markers",
+            name=f"{quelle}: Ereignis-Maximum", legendgroup=quelle,
+            marker=dict(color=farben[quelle], size=8, symbol="diamond"),
+            hovertemplate=("%{x|%d.%m. %H:%M}<br>" + quelle
+                           + " Peak: %{y:.2f} MWh<extra></extra>"),
+        ), row=1, col=1)
+        status = aktiv.astype(int).tolist()
+        fig.add_trace(go.Scatter(
+            x=zeit_stufen, y=status + [status[-1]], mode="lines",
+            name=f"Hellbrise {quelle}", legendgroup=quelle, showlegend=False,
+            line=dict(color=farben[quelle], width=1, shape="hv"),
+            fill="tozeroy", opacity=0.4, customdata=status_text,
+            hovertemplate=("%{x|%d.%m. %H:%M}<br>Hellbrise " + quelle
+                           + ": %{customdata}<extra></extra>"),
+        ), row=2, col=1)
+
+    fig.update_yaxes(title_text="Erzeugung [MWh / Viertelstunde]", rangemode="tozero", row=1, col=1)
+    fig.update_yaxes(tickvals=[0, 1], ticktext=["Nein", "Ja"], range=[-0.05, 1.1], row=2, col=1)
+    fig.update_xaxes(tickformat="%d.%m.<br>%H:%M", hoverformat="%d.%m. %H:%M")
+    fig.update_xaxes(title_text="Viertelstunde (Beginn)", row=2, col=1)
+    fig.update_layout(
+        title="Hellbriesen und Erzeugung aus PV / Wind",
+        hovermode="x unified", height=650,
+        legend=dict(orientation="h", y=-0.2, groupclick="togglegroup"),
+    )
+    return fig
+
+
 def dunkelflauten_graph(df):
     """Zeigt simulierte PV-/Wind-Erzeugung und Dunkelflauten je Viertelstunde.
 

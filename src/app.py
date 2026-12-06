@@ -31,6 +31,7 @@ from BerechnungsFunktionen import (
     #produktionsmenge_vergleich,
     verhaeltnis_erzeugung_verbrauch,
     dunkelflauten_graph,
+    hellbriesen_graph,
     vergleich_fehlmenge_ueberschuss,
     plot_verbrauch_referenz
 )
@@ -403,6 +404,26 @@ elif(auswahl_nav=="Simulationsdiagramme"):
             "ein Doppelklick setzt den Zoom zurück."
         )
         st.plotly_chart(dunkelflauten_graph(df_simulationen), width='stretch')
+        st.subheader("Hellbriesen und Erzeuger-Peaks")
+        erzeuger_auswahl = st.multiselect(
+            "Erzeuger für den Hellbriesen-Plot",
+            options=["PV", "Onshore", "Offshore"],
+            default=["PV", "Onshore", "Offshore"],
+        )
+        st.caption(
+            "Oben: Erzeugung und markiertes Maximum je Hellbrisen-Ereignis. "
+            "Unten: Hellbrise aktiv (Ja/Nein). Für eine Einzelansicht nur einen "
+            "Erzeuger auswählen. Zum Vergrößern einen Zeitraum aufziehen; "
+            "ein Doppelklick setzt den Zoom zurück."
+        )
+        if not erzeuger_auswahl:
+            st.info("Bitte mindestens einen Erzeuger auswählen.")
+        elif all(f"Hellbrise {e}" in df_simulationen for e in erzeuger_auswahl):
+            st.plotly_chart(
+                hellbriesen_graph(df_simulationen, erzeuger_auswahl), width='stretch'
+            )
+        else:
+            st.info("Bitte die Simulation erneut starten, um Hellbriesen anzuzeigen.")
         #===========================================================================================
 
         #hier ausgabe der Erzeugungen Wind,PV, Wasser usw.z.Zt als Line. wird noch geändert

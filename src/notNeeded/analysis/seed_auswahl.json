@@ -1,0 +1,36 @@
+{
+  "seeds_getestet": 5000,
+  "viertelstunden": 35040,
+  "median_score_stunden": -2847.625,
+  "mittelwerte": {
+    "dunkel_stunden": 2968.3262,
+    "hell_stunden": 124.1308
+  },
+  "auswahl": {
+    "schlecht": {
+      "seed": 2767,
+      "dunkel_stunden": 3530.0,
+      "hell_stunden": 116.5,
+      "dunkel_ereignisse": 276,
+      "hell_ereignisse": 46,
+      "score_stunden": -3413.5
+    },
+    "mittel": {
+      "seed": 145,
+      "dunkel_stunden": 2992.25,
+      "hell_stunden": 144.5,
+      "dunkel_ereignisse": 281,
+      "hell_ereignisse": 61,
+      "score_stunden": -2847.75
+    },
+    "gut": {
+      "seed": 1734,
+      "dunkel_stunden": 2487.5,
+      "hell_stunden": 229.5,
+      "dunkel_ereignisse": 251,
+      "hell_ereignisse": 65,
+      "score_stunden": -2258.0
+    }
+  },
+  "vollsimulation_verifiziert": true
+}
