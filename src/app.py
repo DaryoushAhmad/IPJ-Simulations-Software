@@ -21,6 +21,7 @@ import pandas as pd
 
 from DataFunktionen import setUpGesamtcsv, setUpJahresStatistikcsv
 from Simulation import simuliere_ee, berechne_kennzahlen
+from Speicher import simuliere_speicher_zeitraum
 
 from BerechnungsFunktionen import (
     erzeuge_ee_histogramm,
@@ -207,7 +208,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                 
  # ---------- box speicher ----------
         with st.container(border=True):
-            st.subheader("Im Bau: Speicher & Reserve")
+            st.subheader("Speicher & Reserve")
             col_links, col_mitte = st.columns(2)
 
             with col_links:
@@ -251,35 +252,59 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     value=58.5,
                     step=1.0,
                 )
+                
+                
 
             #wirkungsgrade ausklappen
             with st.expander("Wirkungsgrade & CO2-Faktor (optional)"):
                 col_links, col_mitte, col_rechts = st.columns(3)
                 with col_links:
-                    eta_kurz_ges = st.number_input(
+                    n_kurz_ges = st.number_input(
                         "Wirkungsgrad Kurzzeit [%]",
                         min_value=0.01,
                         max_value=100.0,
                         value=88.0,
                         step=1.0,
                     )
+                    start_kurz_prozent=st.number_input(
+                        "Startfüllstand Kurzzeitspeicher 2027 [%]",
+                        min_value=0.0,
+                        max_value=100.0,
+                        value=0.01,
+                        step=5.0,
+                    )
+                    
+                    
+                    
                 with col_mitte:
-                    eta_lang_laden = st.number_input(
+                    n_lang_laden = st.number_input(
                         "Wirkungsgrad H2-Laden [%]",
                         min_value=0.01,
                         max_value=100.0,
                         value=68.4,
                         step=1.0,
                     )
-                    eta_lang_entladen = st.number_input(
+                    n_lang_entladen = st.number_input(
                         "Wirkungsgrad H2-Entladen [%]",
                         min_value=0.01,
                         max_value=100.0,
                         value=62.0,
                         step=1.0,
                     )
+                    start_lang_prozent=st.number_input(
+                        "Startfüllstand H2-Speicher 2027 [%]",
+                        min_value=0.0,
+                        max_value=100.0,
+                        value=0.0,
+                        step=5.0,
+                    )
+                    
+                    
+                    
+                    
+                    
                 with col_rechts:
-                    eta_reserve = st.number_input(
+                    n_reserve = st.number_input(
                         "Wirkungsgrad Reserve [%]",
                         min_value=0.01,
                         max_value=100.0,
@@ -317,6 +342,25 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     gesamtVerbrauchIn_TWh=gesamtVerbrauchIn_TWh,
                     zielJahr=zielJahr
                 )
+                
+                ergebnis_dict = simuliere_speicher_zeitraum(
+                    ergebnis_dict=ergebnis_dict,
+                    zielJahr=zielJahr,
+                    kurz_c_gwh=speicher_kurz_kapazitaet_gwh,
+                    kurz_p_gw=speicher_kurz_leistung_gw,
+                    lang_c_twh=speicher_lang_kapazitaet_twh,
+                    lang_laden_p_gw=speicher_lang_laden_gw,
+                    lang_entladen_p_gw=speicher_lang_entladen_gw,
+                    reserve_p_gw=reserve_leistung_gw,
+                    n_kurz_ges_prozent=n_kurz_ges,
+                    n_lang_laden_prozent=n_lang_laden,
+                    n_lang_entladen_prozent=n_lang_entladen,
+                    n_reserve_prozent=n_reserve,
+                    co2_faktor_g_kwh=co2_faktor_g_kwh,
+                    start_kurz_prozent=start_kurz_prozent,
+                    start_lang_prozent=start_lang_prozent,
+                )
+
 
 
             #st.session_state["df_simulationen"]=ergebnis_dict
