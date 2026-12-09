@@ -539,5 +539,187 @@ def dunkelflauten_graph(df):
     return fig
 
 
+def plot_installierte_leistung(df_leistungen, ziel_jahr):
+    meilensteine= [y for y in [2030,2035,2040,2045]if y <=ziel_jahr]
+    spalten = [
+        ("PV [GW]", "Photovoltaik", "#f1c40f"),
+        ("Wind Onshore [GW]", "Wind Onshore", "#2980b9"),
+        ("Wind Offshore [GW]", "Wind Offshore", "#16a085"),
+        ("Biomasse [GW]", "Biomasse", "#27ae60"),
+        ("Wasserkraft [GW]", "Wasserkraft", "#8e44ad"),
+    ]
+    fig= go.Figure()
+
+    for spalte, name, farbe in spalten:
+        if spalte not in df_leistungen.columns:
+            continue
+
+    # Vollständiger Verlauf bis ziel_jahr
+        fig.add_trace(
+            go.Scatter(
+                x=df_leistungen["Jahr"],
+                y=df_leistungen[spalte],
+                mode="lines+markers",
+                name=name,
+                line=dict(color=farbe, width=2),
+            )
+        )
+
+        # Zusätzliche Marker für 2030, 2035, 2040, 2045 (falls <= ziel_jahr)
+        df_meilen = df_leistungen[df_leistungen["Jahr"].isin(meilensteine)]
+        if not df_meilen.empty:
+            fig.add_trace(
+                go.Scatter(
+                    x=df_meilen["Jahr"],
+                    y=df_meilen[spalte],
+                    mode="markers+text",
+                    name=f"{name} (Meilensteine)",
+                    showlegend=False,
+                    text=[f"{w:.1f}" for w in df_meilen[spalte]],
+                    textposition="top center",
+                    marker=dict(
+                        color=farbe,
+                        size=11,
+                        symbol="diamond",
+                        line=dict(color="black", width=1.5),
+                    ),
+                )
+            )
+
+    # Vertikale Hilfslinien für die relevanten Meilensteinjahre
+    for jahr in meilensteine:
+        fig.add_vline(
+            x=jahr,
+            line_dash="dot",
+            line_color="gray",
+            opacity=0.6,
+        )
+
+    fig.update_layout(
+        title=f"Installierte Leistung bis {ziel_jahr} (Meilensteine: {', '.join(map(str, meilensteine)) if meilensteine else 'keine'})",
+        xaxis_title="Jahr",
+        yaxis_title="Installierte Leistung [GW]",
+        hovermode="x unified",
+        xaxis=dict(dtick=1),
+        height=550,
+    )
+    return fig
+
+#gleiches prinzip für Verbrauchsdaten
+#Leistungen können zur CAPEX Und LCOE berechnung doch nun direkt aus der installierten Leistung berechnet werden.
+#das macht mir das leben leichter ich glaube
+#awesome
+def plot_gesamtbruttoverbrauch(df_verbrauch, ziel_jahr):
+    meilensteine= [y for y in [2030,2035,2040,2045]if y <=ziel_jahr]
+    spalte = "Gesamtbruttoverbrauch [TWh]"
+    farbe = "#e67e22"
+    
+    fig= go.Figure()
+
+    # Vollständiger Verlauf bis ziel_jahr
+    fig.add_trace(
+            go.Scatter(
+                x=df_verbrauch["Jahr"],
+                y=df_verbrauch[spalte],
+                mode="lines+markers",
+                name="Gesamtbruttoverbrauch",
+                line=dict(color=farbe, width=2),
+            )
+        )
+    df_meilen = df_verbrauch[df_verbrauch["Jahr"].isin(meilensteine)]
+    if not df_meilen.empty:
+            fig.add_trace(
+                go.Scatter(
+                    x=df_meilen["Jahr"],
+                    y=df_meilen[spalte],
+                    mode="markers+text",
+                    name=f"Meilensteine",
+                    showlegend=False,
+                    text=[f"{w:.1f}" for w in df_meilen[spalte]],
+                    textposition="top center",
+                    marker=dict(
+                        color=farbe,
+                        size=11,
+                        symbol="diamond",
+                        line=dict(color="black", width=1.5),
+                    ),
+                )
+            )
+
+    # Vertikale Hilfslinien für die relevanten Meilensteinjahre
+    for jahr in meilensteine:
+        fig.add_vline(
+            x=jahr,
+            line_dash="dot",
+            line_color="gray",
+            opacity=0.6,
+        )
+    meilen_text= ', '.join(map(str, meilensteine)) if meilensteine else 'keine'
+    fig.update_layout(
+        title=f"Gesamtbruttoverbrauch bis {ziel_jahr} (Meilensteine: {meilen_text})",
+        xaxis_title="Jahr",
+        yaxis_title="Gesamtbruttoverbrauch [TWh]",
+        hovermode="x unified",
+        xaxis=dict(dtick=1),
+        height=550,
+    )
+    return fig
+
+def plot_gesamterzeugung(df_gesamterzeugung, ziel_jahr):
+    meilensteine= [y for y in [2030,2035,2040,2045]if y <=ziel_jahr]
+    spalte = "Gesamterzeugung [TWh]"
+    farbe = "#0AAD05"
+    
+    fig= go.Figure()
+
+    # Vollständiger Verlauf bis ziel_jahr
+    fig.add_trace(
+            go.Scatter(
+                x=df_gesamterzeugung["Jahr"],
+                y=df_gesamterzeugung[spalte],
+                mode="lines+markers",
+                name="Gesamtbruttoverbrauch",
+                line=dict(color=farbe, width=2),
+            )
+        )
+    df_meilen = df_gesamterzeugung[df_gesamterzeugung["Jahr"].isin(meilensteine)]
+    if not df_meilen.empty:
+            fig.add_trace(
+                go.Scatter(
+                    x=df_meilen["Jahr"],
+                    y=df_meilen[spalte],
+                    mode="markers+text",
+                    name=f"Meilensteine",
+                    showlegend=False,
+                    text=[f"{w:.1f}" for w in df_meilen[spalte]],
+                    textposition="top center",
+                    marker=dict(
+                        color=farbe,
+                        size=11,
+                        symbol="diamond",
+                        line=dict(color="black", width=1.5),
+                    ),
+                )
+            )
+
+    # Vertikale Hilfslinien für die relevanten Meilensteinjahre
+    for jahr in meilensteine:
+        fig.add_vline(
+            x=jahr,
+            line_dash="dot",
+            line_color="gray",
+            opacity=0.6,
+        )
+    meilen_text= ', '.join(map(str, meilensteine)) if meilensteine else 'keine'
+    fig.update_layout(
+        title=f"Gesamterzeugung bis {ziel_jahr} (Meilensteine: {meilen_text})",
+        xaxis_title="Jahr",
+        yaxis_title="Gesamterzeugung [TWh]",
+        hovermode="x unified",
+        xaxis=dict(dtick=1),
+        height=550,
+    )
+    return fig
+
 
 

@@ -34,7 +34,10 @@ from BerechnungsFunktionen import (
     dunkelflauten_graph,
     hellbriesen_graph,
     vergleich_fehlmenge_ueberschuss,
-    plot_verbrauch_referenz
+    plot_verbrauch_referenz,
+    plot_installierte_leistung,
+    plot_gesamtbruttoverbrauch,
+    plot_gesamterzeugung,
 )
 
 #grundeinstellungen festlegen
@@ -361,6 +364,41 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     start_lang_prozent=start_lang_prozent,
                 )
 
+            #Zwischenspeichern der Leistungswerte je Jahr    
+            df_leistungen = pd.DataFrame([
+                 {
+                      "Jahr": jahr,
+                      "PV [GW]": df_jahr["PV [GW]"].iloc[0],
+                      "Wind Onshore [GW]": df_jahr["Wind Onshore [GW]"].iloc[0],
+                      "Wind Offshore [GW]": df_jahr["Wind Offshore [GW]"].iloc[0],
+                      "Biomasse [GW]": df_jahr["Biomasse [GW]"].iloc[0],
+                      "Wasserkraft [GW]": df_jahr["Wasserkraft [GW]"].iloc[0],
+                      }
+                      #in dict gespeichert für leichteren Zugriff
+                      for jahr, df_jahr in ergebnis_dict.items()
+                      ])
+            
+            df_verbrauch = pd.DataFrame([
+                 {
+                 "Jahr": jahr,
+                 "Gesamtbruttoverbrauch [TWh]": df_jahr["Verbrauch [MWh]"].sum() /1_000_000,
+                 }
+                 for jahr, df_jahr in ergebnis_dict.items()
+                 ])
+            
+            df_gesamterzeugung= pd.DataFrame([
+                 {
+                      "Jahr": jahr,
+                      "Gesamterzeugung [TWh]": df_jahr["EE_Erzeugung [MWh]"].sum() /1_000_000,
+                 }
+                 for jahr, df_jahr in ergebnis_dict.items()
+            ])
+
+
+            st.session_state["df_gesamterzeugung"]=df_gesamterzeugung
+            st.session_state["df_verbrauch"]=df_verbrauch
+            st.session_state["df_leistungen"] = df_leistungen
+            st.session_state["ziel_jahr"] = zielJahr
 
 
             #st.session_state["df_simulationen"]=ergebnis_dict
@@ -401,18 +439,6 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
             
             
             
-            
-            
-            
-            
-            
-            
-            
-            
-            
-            
-
-        
 
 
 
@@ -422,6 +448,47 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
 
 elif(auswahl_nav=="Simulationsdiagramme"):
     st.header("Simulationsergebnisse")
+
+    #--------------Installierte Leistung (Marios)-------------------------
+    #sofern zwischengespeicherte Daten vorliegen:
+    if "df_leistungen" in st.session_state:
+         st.subheader("Entwicklung der installierten Leistung")
+         fig_leistung = plot_installierte_leistung( #Übergabe der Leistungen und des Zieljahrs für Meilensteinanzeige
+              st.session_state["df_leistungen"],
+              st.session_state["ziel_jahr"],
+    )
+    st.plotly_chart(fig_leistung, width="stretch")
+
+    #-----------------------------------------
+
+    #--------------Gesamtbruttoverbrauch (Marios)-------------------------
+    #sofern zwischengespeicherte Daten vorliegen:
+    if "df_verbrauch" in st.session_state:
+         st.subheader("Entwicklung des Gesamtbruttoverbrauchs")
+         fig_gesamtverbrauch = plot_gesamtbruttoverbrauch( #Übergabe der Leistungen und des Zieljahrs für Meilensteinanzeige
+              st.session_state["df_verbrauch"],
+              st.session_state["ziel_jahr"],
+    )
+    st.plotly_chart(fig_gesamtverbrauch, width="stretch")
+
+    #-----------------------------------------
+
+    #--------------Gesamterzeugung (Marios)-------------------------
+        #sofern zwischengespeicherte Daten vorliegen:
+    if "df_gesamterzeugung" in st.session_state:
+        st.subheader("Entwicklung der Gesamterzeugung")
+        st.caption(
+             "Gesamterzeugung aus PV, Wind On- und Offshore, Biomasse und Wasserkraft in TWh"
+        )
+        fig_gesamterzeugung = plot_gesamterzeugung( #Übergabe der Leistungen und des Zieljahrs für Meilensteinanzeige
+             st.session_state["df_gesamterzeugung"],
+             st.session_state["ziel_jahr"],
+        )
+        st.plotly_chart(fig_gesamterzeugung, width="stretch")
+    
+        #-----------------------------------------
+
+    
     if "df_simulationen" in st.session_state:
         df_simulationen = st.session_state["df_simulationen"]
         verfuegbare_jahre=sorted(df_simulationen.keys())

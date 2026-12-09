@@ -270,6 +270,14 @@ def simuliere_ee(leistung_pv, leistung_onshore, leistung_offshore, leistung_biom
             print(f"Anzahl Hellbriesen ({erzeuger}):",
                 anzahlHellbriesen)
 
+        #Berechnete Leistungswerte für Jahre speichern. Später auch für Kostenberechnung
+        dfSimulation["Jahr"]=jahr
+        dfSimulation["PV [GW]"]= leistung_pv
+        dfSimulation["Wind Onshore [GW]"]= leistung_onshore
+        dfSimulation["Wind Offshore [GW]"]= leistung_offshore
+        dfSimulation["Biomasse [GW]"]= leistung_biomasse
+        dfSimulation["Wasserkraft [GW]"]=leistung_wasserkraft
+
         dfSimulationen[jahr] = dfSimulation
 
     return dfSimulationen
