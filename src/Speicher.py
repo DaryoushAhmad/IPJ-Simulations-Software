@@ -9,7 +9,7 @@
 #informationen: p ist leistung(teilweise auch Fläche über Leistung bei Zeit, bisschen durcheinandergeraten), c ist kapazität, kurz-kurzzeitsspeicher, lang-langzeitspeicher, reserve-reservekraftwerke
 #ichliebeleerezeilen:)
 
-#falls wer was ändert: bitte leerzeichen zwischen rechenzeichen machen;)
+#falls wer was ändert: bitte leerzeichen zwischen rechenzeichen machen;) (außer bei einfachen dingen, aber nicht vergessen bei komplexer algorithmik!)
 
 import numpy as np
 import pandas as pd
@@ -94,6 +94,8 @@ def simuliere_speicher_jahr(
     #leere arrays für ergebnisse erstellen
     ladezustand_kurz=np.zeros(n)
     ladezustand_lang=np.zeros(n)
+    entladen_kurz=np.zeros(n)   #ergänzt------------------
+    entladen_lang=np.zeros(n)      #ergänzt------------------
     reserve=np.zeros(n)
     abregelung_oder_export=np.zeros(n)
     ungedeckt=np.zeros(n)
@@ -142,6 +144,8 @@ def simuliere_speicher_jahr(
             kurz_fuellstand_aktuell = kurz_fuellstand_aktuell - kurz_netz_abgabe_mwh / n_kurz_laden_entladen #speicher entladen inkl verluste
             fehlmenge_rest_mwh = fehlmenge_mwh - kurz_netz_abgabe_mwh #restliche fehlmenge nach kurzzeitspeicher, es muss langzeitspeicher genutzt werden
 
+            entladen_kurz[i]=kurz_netz_abgabe_mwh
+            
 
             #2. langzeitspeicher mit restlicher fehlmenge entladen
             lang_verfuegbar_netz_mwh = lang_fuellstand_aktuell * n_lang_entladen #strommenge, die langzeitspeicher ans netz abgeben kann inkl verluste
@@ -149,6 +153,8 @@ def simuliere_speicher_jahr(
 
             lang_fuellstand_aktuell = lang_fuellstand_aktuell - lang_netz_abgabe_mwh / n_lang_entladen #speicher entladen inkl verluste
             fehlmenge_rest_mwh = fehlmenge_rest_mwh - lang_netz_abgabe_mwh #restliche fehlmenge nach H2, brauchen reservekraftwerke oder import
+
+            entladen_lang[i]=lang_netz_abgabe_mwh
 
 
             #3. reservekraftwerke einsetzen und versorgungslücke speichern
@@ -177,22 +183,52 @@ def simuliere_speicher_jahr(
         df["Ladezustand Langzeitspeicher [%]"] = 0.0
 
 
+    #als eigene spalten im df speichern
     df["Reservekraftwerke [MWh]"] = reserve
     df["Brennstoff Reserve [MWh]"] = reserve / n_reserve
     df["Abregelung [MWh]"] = abregelung_oder_export
     df["Ungedeckte Last [MWh]"] = ungedeckt
     df["CO2 Emissionen [t]"] = (reserve * 1000 * co2_faktor_g_kwh) / 1000000
+    df["Entladen Kurzzeitspeicher [MWh]"]=entladen_kurz
+    df["Entladen Langzeitspeicher [MWh]"]=entladen_lang
+
+    #backup spalten mit darys originalwerten, mögl. als referenzen oder beispiele für später
+    df["Ueberschuss ohne Speicher [MWh]"] = ueberschuss
+    df["Fehlmenge ohne Speicher [MWh]"] = fehlmenge
+    df["Restlast ohne Speicher [GW]"] = df["Restlast [GW]"]
+
+
+    #darys spalten aktualisieren und überschreiben
+    #gesamte strombereitstellung im netz EE + ausspeisung von batterie + ausspeisung H2 + reserve
+    df["EE_Erzeugung [MWh]"] = (
+        df["EE_Erzeugung [MWh]"].to_numpy()
+        + entladen_kurz
+        + entladen_lang
+        + reserve
+    )
+
+    #verbleibender überschuss, was nicht mehr in speicher passt -> abregelung/export)
+    df["Ueberschuss [MWh]"] = abregelung_oder_export
+
+    #verbleibende fehlmenge, was selbst speicher und reserve nicht decken konnten
+    df["Fehlmenge [MWh]"] = ungedeckt
+
+    #neue bilanz (positiv = überschuss, negativ = versorgungslücke)
+    df["Bilanz [MWh]"] = abregelung_oder_export - ungedeckt
+
+    #tatsächlich gedeckter verbrauch im netz
+    df["Direkt genutzt [MWh]"] = df["Verbrauch [MWh]"] - ungedeckt
+
+    #prozentuale werte neu berechnen
+    df["Erzeugung / Verbrauch [%]"] = df["EE_Erzeugung [MWh]"] / df["Verbrauch [MWh]"] * 100
+    df["Direkte Deckung [%]"] = df["Direkt genutzt [MWh]"] / df["Verbrauch [MWh]"] * 100
+
+    #verbleibende restlast nach speichern (muss durch reserve gedeckt werden bzw bleibt ungedeckt)
+    df["Restlast [GW]"] = (reserve + ungedeckt) / 250
 
 
 
     return df
-
-
-
-
-
-
-
 
 
 

@@ -253,7 +253,7 @@ def vergleich_fehlmenge_ueberschuss(df):
                 y=df["Ueberschuss [MWh]"],
                 mode='lines',
                 fill='tozeroy',
-                name='Verbrauch',
+                name='Überschuss',
                 line=dict(color='green',width=0.5),
                 opacity=0.7
             ))

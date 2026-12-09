@@ -375,9 +375,8 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
         
             # Nur das Zieljahr direkt anzeigen
             df_ziel = ergebnis_dict[zielJahr]
-            st.dataframe(df_ziel.head(100), width="stretch")
+            st.dataframe(df_ziel.head(100), use_container_width=True)
   
-            
         
        
     
