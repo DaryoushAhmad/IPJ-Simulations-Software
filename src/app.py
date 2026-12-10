@@ -38,6 +38,17 @@ from BerechnungsFunktionen import (
     plot_installierte_leistung,
     plot_gesamtbruttoverbrauch,
     plot_gesamterzeugung,
+    plot_speicher_fuellstaende,
+    plot_fehlmenge_deckung,
+)
+
+from Kosten import(
+     berechne_pv_kosten_aus_simulation,
+     berechne_wonshore_kosten_aus_simulation,
+     berechne_woffshore_kosten_aus_simulation,
+     berechne_biomasse_kosten_aus_simulation,
+     berechne_wasserkraft_kosten_aus_simulation,
+     
 )
 
 #grundeinstellungen festlegen
@@ -323,11 +334,58 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                 
                 #-----------------------
                 
-                
-                
-                
-            
-            
+
+    #Kostenanalyse Schieberegler
+        with st.container(border=True):
+            st.subheader("Kostenszenarien")
+
+            col1, col2, col3=st.columns(3)
+            with col1:
+                st.markdown("PV")
+                variante_pv= st.select_slider(
+                    "Kostenszenario wählen:",
+                    options=["niedrig", "hoch"],
+                    value="niedrig",
+                    key="slider_kosten_pv",
+             )
+
+            with col2:
+                st.markdown("Wind Onshore")             
+                variante_onshore= st.select_slider(
+                    "Kostenszenario wählen:",
+                    options=["niedrig", "hoch"],
+                    value="niedrig",
+                    key="slider_kosten_onshore",
+            )
+
+            with col3:
+                st.markdown("Wind Offshore")            
+                variante_offshore= st.select_slider(
+                    "Kostenszenario wählen:",
+                    options=["niedrig", "hoch"],
+                    value="niedrig",
+                    key="slider_kosten_offshore",
+            )        
+
+            col4, col5 = st.columns(2)
+            with col4:
+                st.markdown("Wind Biomasse") 
+                variante_biomasse= st.select_slider(
+                    "Kostenszenario wählen:",
+                     options=["niedrig", "hoch"],
+                     value="niedrig",
+                     key="slider_kosten_biomasse",
+            )
+
+            with col5:
+                st.markdown("Wind Offshore")
+                variante_wasserkraft= st.select_slider(
+                    "Kostenszenario wählen:",
+                    options=["niedrig", "hoch"],
+                    value="niedrig",
+                    key="slider_kosten_wasserkraft",
+            )        
+
         simulation_starten = st.form_submit_button(
                     "Simulation starten"
                 )
@@ -364,6 +422,37 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     start_lang_prozent=start_lang_prozent,
                 )
 
+                df_pv_kosten = berechne_pv_kosten_aus_simulation(
+                     ergebnis_dict=ergebnis_dict,
+                     variante=variante_pv,
+                )
+                st.session_state["df_pv_kosten"]= df_pv_kosten
+
+                df_onshore_kosten = berechne_wonshore_kosten_aus_simulation(
+                        ergebnis_dict=ergebnis_dict,
+                        variante=variante_onshore,
+                        )
+                st.session_state["df_onshore_kosten"]= df_onshore_kosten 
+
+                df_offshore_kosten = berechne_woffshore_kosten_aus_simulation(
+                     ergebnis_dict=ergebnis_dict,
+                     variante=variante_offshore,
+                )            
+                st.session_state["df_offshore_kosten"]=df_offshore_kosten
+
+                df_biomasse_kosten= berechne_biomasse_kosten_aus_simulation(
+                     ergebnis_dict=ergebnis_dict,
+                     variante=variante_biomasse,
+                )
+                st.session_state["df_biomasse_kosten"]=df_biomasse_kosten
+
+                df_wasserkraft_kosten= berechne_wasserkraft_kosten_aus_simulation(
+                     ergebnis_dict=ergebnis_dict,
+                     variante=variante_wasserkraft,
+                )
+                st.session_state["df_wasserkraft_kosten"]=df_wasserkraft_kosten
+                
+                
             #Zwischenspeichern der Leistungswerte je Jahr    
             df_leistungen = pd.DataFrame([
                  {
@@ -410,10 +499,17 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
             st.session_state["verbrauchsReferenzJahr"] = verbrauchsReferenzJahr
             st.session_state["df_simulationen"] = ergebnis_dict
             st.success(f"Simulation bis {zielJahr} abgeschlossen!")
+
+            #Kostenszenarieneinstellungen speichern
+            st.session_state["variante_pv"] = variante_pv
+            st.session_state["variante_onshore"] = variante_onshore
+            st.session_state["variante_offshore"] = variante_offshore
+            st.session_state["variante_biomasse"] = variante_biomasse
+            st.session_state["variante_wasserkraft"] = variante_wasserkraft
         
             # Nur das Zieljahr direkt anzeigen
             df_ziel = ergebnis_dict[zielJahr]
-            st.dataframe(df_ziel.head(100), use_container_width=True)
+            st.dataframe(df_ziel.head(100), width='stretch')
   
         
        
@@ -448,6 +544,102 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
 elif(auswahl_nav=="Simulationsdiagramme"):
     st.header("Simulationsergebnisse")
 
+
+    if "df_pv_kosten" in st.session_state:
+        variante_anzeige=st.session_state.get("variante_pv", "niedrig")
+        st.subheader(f"PV-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
+        st.dataframe(
+            st.session_state["df_pv_kosten"],
+            width="stretch",
+            hide_index=True,
+            column_config={
+                "Jahr": st.column_config.NumberColumn("Jahr", format="%d"),
+                "PV Leistung [GW]": st.column_config.NumberColumn("PV Leistung [GW]", format="%.2f"),
+                "PV Erzeugung [TWh]": st.column_config.NumberColumn("PV Erzeugung [TWh]", format="%.2f"),
+                "Volllaststunden [h/a]": st.column_config.NumberColumn("Volllaststunden [h/a]", format="%.1f"),
+                "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
+                "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
+                "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
+                "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
+            },
+        )
+
+    if "df_onshore_kosten" in st.session_state:
+        variante_anzeige=st.session_state.get("variante_onshore", "niedrig")
+        st.subheader(f"Wind Onshore-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
+        st.dataframe(
+            st.session_state["df_onshore_kosten"],
+            width="stretch",
+            hide_index=True,
+            column_config={
+                "Jahr": st.column_config.NumberColumn("Jahr", format="%d"),
+                "Onshore Leistung [GW]": st.column_config.NumberColumn("Onshore Leistung [GW]", format="%.2f"),
+                "Onshore Erzeugung [TWh]": st.column_config.NumberColumn("Onshore Erzeugung [TWh]", format="%.2f"),
+                "Volllaststunden [h/a]": st.column_config.NumberColumn("Volllaststunden [h/a]", format="%.1f"),
+                "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
+                "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
+                "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
+                "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
+            },
+        )
+
+    if "df_offshore_kosten" in st.session_state:
+        variante_anzeige=st.session_state.get("variante_offshore", "niedrig")
+        st.subheader(f"Wind Offshore-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
+        st.dataframe(
+            st.session_state["df_offshore_kosten"],
+            width="stretch",
+            hide_index=True,
+            column_config={
+                "Jahr": st.column_config.NumberColumn("Jahr", format="%d"),
+                "Offshore Leistung [GW]": st.column_config.NumberColumn("Offshore Leistung [GW]", format="%.2f"),
+                "Offshore Erzeugung [TWh]": st.column_config.NumberColumn("Offshore Erzeugung [TWh]", format="%.2f"),
+                "Volllaststunden [h/a]": st.column_config.NumberColumn("Volllaststunden [h/a]", format="%.1f"),
+                "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
+                "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
+                "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
+                "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
+            },
+        )
+
+    if "df_biomasse_kosten" in st.session_state:
+        variante_anzeige=st.session_state.get("variante_biomasse", "niedrig")
+        st.subheader(f"Biomasse-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
+        st.dataframe(
+            st.session_state["df_biomasse_kosten"],
+            width="stretch",
+            hide_index=True,
+            column_config={
+                "Jahr": st.column_config.NumberColumn("Jahr", format="%d"),
+                "Biomasse Leistung [GW]": st.column_config.NumberColumn("Biomasse Leistung [GW]", format="%.2f"),
+                "Biomasse Erzeugung [TWh]": st.column_config.NumberColumn("Biomasse Erzeugung [TWh]", format="%.2f"),
+                "Volllaststunden [h/a]": st.column_config.NumberColumn("Volllaststunden [h/a]", format="%.1f"),
+                "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
+                "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
+                "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
+                "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
+            },
+        )
+
+    if "df_wasserkraft_kosten" in st.session_state:
+        variante_anzeige=st.session_state.get("variante_wasserkraft", "niedrig")
+        st.subheader(f"Wasserkraft-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
+        st.dataframe(
+            st.session_state["df_wasserkraft_kosten"],
+            width="stretch",
+            hide_index=True,
+            column_config={
+                "Jahr": st.column_config.NumberColumn("Jahr", format="%d"),
+                "Wasserkraft Leistung [GW]": st.column_config.NumberColumn("Wasserkraft Leistung [GW]", format="%.2f"),
+                "Wasserkraft Erzeugung [TWh]": st.column_config.NumberColumn("Wasserkraft Erzeugung [TWh]", format="%.2f"),
+                "Volllaststunden [h/a]": st.column_config.NumberColumn("Volllaststunden [h/a]", format="%.1f"),
+                "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
+                "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
+                "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
+                "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
+            },
+        )
+
     #--------------Installierte Leistung (Marios)-------------------------
     #sofern zwischengespeicherte Daten vorliegen:
     if "df_leistungen" in st.session_state:
@@ -455,8 +647,8 @@ elif(auswahl_nav=="Simulationsdiagramme"):
          fig_leistung = plot_installierte_leistung( #Übergabe der Leistungen und des Zieljahrs für Meilensteinanzeige
               st.session_state["df_leistungen"],
               st.session_state["ziel_jahr"],
-    )
-    st.plotly_chart(fig_leistung, width="stretch")
+              )
+         st.plotly_chart(fig_leistung, width="stretch")
 
     #-----------------------------------------
 
@@ -467,8 +659,8 @@ elif(auswahl_nav=="Simulationsdiagramme"):
          fig_gesamtverbrauch = plot_gesamtbruttoverbrauch( #Übergabe der Leistungen und des Zieljahrs für Meilensteinanzeige
               st.session_state["df_verbrauch"],
               st.session_state["ziel_jahr"],
-    )
-    st.plotly_chart(fig_gesamtverbrauch, width="stretch")
+              )
+         st.plotly_chart(fig_gesamtverbrauch, width="stretch")
 
     #-----------------------------------------
 
@@ -536,6 +728,8 @@ elif(auswahl_nav=="Simulationsdiagramme"):
             st.info("Bitte die Simulation erneut starten, um Hellbriesen anzuzeigen.")
         #===========================================================================================
 
+
+        
         #hier ausgabe der Erzeugungen Wind,PV, Wasser usw.z.Zt als Line. wird noch geändert
         fig=simuliere_ee_erzeugung(df_simulationen)
         st.subheader("Simulation der Erzeugungen in MWh")
@@ -583,6 +777,32 @@ elif(auswahl_nav=="Simulationsdiagramme"):
         st.subheader("Vergleich Verbrauch Referenzjahr und Auswahljahr")
         fig=plot_verbrauch_referenz(df_simulationen)
         st.plotly_chart(fig,width='stretch')
+
+
+        # ==================== Speicher, Reserve & Systembilanz ====================
+        st.subheader(f"Systembilanz inkl. Speicher & Reserve ({ausgewaehltes_jahr})")
+
+        gesamt_verbrauch_twh = df_simulationen["Verbrauch [MWh]"].sum() / 1_000_000
+        ungedeckt_twh = df_simulationen["Ungedeckte Last [MWh]"].sum() / 1_000_000
+        deckungsgrad_gesamt = (1 - ungedeckt_twh / gesamt_verbrauch_twh) * 100
+        reserve_twh = df_simulationen["Reservekraftwerke [MWh]"].sum() / 1_000_000
+        co2_mio_t = df_simulationen["CO2 Emissionen [t]"].sum() / 1_000_000
+        abregelung_twh = df_simulationen["Abregelung [MWh]"].sum() / 1_000_000
+
+        kpi1, kpi2, kpi3, kpi4, kpi5 = st.columns(5)
+        kpi1.metric("Gesamt-Deckungsgrad", f"{deckungsgrad_gesamt:.2f} %")
+        kpi2.metric("Ungedeckte Last", f"{ungedeckt_twh:.2f} TWh")
+        kpi3.metric("Reservekraftwerke", f"{reserve_twh:.2f} TWh")
+        kpi4.metric("CO₂-Emissionen", f"{co2_mio_t:.2f} Mio. t")
+        kpi5.metric("Abregelung / Export", f"{abregelung_twh:.2f} TWh")
+
+        col_sp1, col_sp2 = st.columns(2)
+        with col_sp1:
+            st.plotly_chart(plot_speicher_fuellstaende(df_simulationen), width='stretch')
+        with col_sp2:
+            st.plotly_chart(plot_fehlmenge_deckung(df_simulationen), width='stretch')
+
+        st.divider()
 
 
     else:

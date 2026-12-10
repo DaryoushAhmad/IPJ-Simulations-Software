@@ -455,7 +455,7 @@ def hellbriesen_graph(df, erzeuger=None):
             name=f"{quelle}: Ereignis-Maximum", legendgroup=quelle,
             marker=dict(color=farben[quelle], size=8, symbol="diamond"),
             hovertemplate=("%{x|%d.%m. %H:%M}<br>" + quelle
-                           + " Peak: %{y:.2f} MWh<extra></extra>"),
+                           + " PeTrueak: %{y:.2f} MWh<extra></extra>"),
         ), row=1, col=1)
         status = aktiv.astype(int).tolist()
         fig.add_trace(go.Scatter(
@@ -718,6 +718,77 @@ def plot_gesamterzeugung(df_gesamterzeugung, ziel_jahr):
         hovermode="x unified",
         xaxis=dict(dtick=1),
         height=550,
+    )
+    return fig
+
+
+#Diagramme Speicher
+
+def plot_speicher_fuellstaende(df):
+    """Zeigt den prozentualen Füllstand von Kurzzeit- und Langzeitspeicher über das Jahr."""
+    fig = go.Figure()
+
+    #Trace 1 Ladezustand Kurzzeitspeicher
+    fig.add_trace(go.Scatter(
+        x=df["Viertelstunde (Beginn)"],
+        y=df["Ladezustand Kurzzeitspeicher [%]"],
+        mode="lines",
+        name="Kurzzeitspeicher (Batterie) [%]",
+        line=dict(color="#2ecc71", width=1)
+    ))
+
+    #Trace 2 Ladezustand Langzeitspeicher
+    fig.add_trace(go.Scatter(
+        x=df["Viertelstunde (Beginn)"],
+        y=df["Ladezustand Langzeitspeicher [%]"],
+        mode="lines",
+        name="Langzeitspeicher (H₂) [%]",
+        line=dict(color="#2980b9", width=1.5)
+    ))
+
+    fig.update_layout(
+        title="Speicherfüllstände im Jahresverlauf",
+        hovermode="x unified",
+        height=450,
+        xaxis_title="Datum",
+        yaxis_title="Füllstand [%]",
+        yaxis=dict(range=[0, 105]),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="center", x=0.5),
+        margin=dict(t=100, b=60)
+    )
+    return fig
+
+
+def plot_fehlmenge_deckung(df):
+    """Zeigt gestapelt, wie Fehlmengen durch Batterie, H2 und Reservekraftwerke gedeckt werden."""
+    fig = go.Figure()
+
+    spalten = [
+        ("Entladen Kurzzeitspeicher [MWh]", "Kurzzeitspeicher (Batterie)", "#2ecc71"),
+        ("Entladen Langzeitspeicher [MWh]", "Langzeitspeicher (H₂)", "#3498db"),
+        ("Reservekraftwerke [MWh]", "Reservekraftwerke", "#e67e22"),
+        ("Ungedeckte Last [MWh]", "Ungedeckte Last", "#c0392b"),
+    ]
+
+    #Ein Mal für alle spalten ein Trace plotten
+    for spalte, label, farbe in spalten:
+        fig.add_trace(go.Scatter(
+            x=df["Viertelstunde (Beginn)"],
+            y=df[spalte],
+            mode="lines",
+            name=label,
+            stackgroup="one",
+            line=dict(color=farbe, width=0.5)
+        ))
+
+    fig.update_layout(
+        title="Deckung von Fehlmengen (Speicher, Reserve & Versorgungslücke)",
+        hovermode="x unified",
+        height=450,
+        xaxis_title="Datum",
+        yaxis_title="Energie [MWh / Viertelstunde]",
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="center", x=0.5),
+        margin=dict(t=100, b=60)
     )
     return fig
 
