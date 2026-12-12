@@ -322,6 +322,10 @@ def simuliere_speicher_zeitraum(
         #dataframe mit jahresschlüssel abspeichern
         ergebnis_neu[jahr] = df_jahr
 
+        #Für Kostenberechnung Rückverstromungsleistung
+        df_jahr["H2 Entladen [GW]"]= lang_entladen_jahr
+
+
 
     return ergebnis_neu
 

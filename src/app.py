@@ -40,6 +40,7 @@ from BerechnungsFunktionen import (
     plot_gesamterzeugung,
     plot_speicher_fuellstaende,
     plot_fehlmenge_deckung,
+    plot_abregelung_jahre
 )
 
 from Kosten import(
@@ -48,6 +49,7 @@ from Kosten import(
      berechne_woffshore_kosten_aus_simulation,
      berechne_biomasse_kosten_aus_simulation,
      berechne_wasserkraft_kosten_aus_simulation,
+     berechne_gud_h2_kosten_aus_simulation,
      
 )
 
@@ -341,7 +343,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
 
             col1, col2, col3=st.columns(3)
             with col1:
-                st.markdown("PV")
+                st.markdown("Photovoltaik")
                 variante_pv= st.select_slider(
                     "Kostenszenario wählen:",
                     options=["niedrig", "hoch"],
@@ -367,9 +369,9 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     key="slider_kosten_offshore",
             )        
 
-            col4, col5 = st.columns(2)
+            col4, col5, col6 = st.columns(3)
             with col4:
-                st.markdown("Wind Biomasse") 
+                st.markdown("Biomasse") 
                 variante_biomasse= st.select_slider(
                     "Kostenszenario wählen:",
                      options=["niedrig", "hoch"],
@@ -378,13 +380,22 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
             )
 
             with col5:
-                st.markdown("Wind Offshore")
+                st.markdown("Wasserkraft")
                 variante_wasserkraft= st.select_slider(
                     "Kostenszenario wählen:",
                     options=["niedrig", "hoch"],
                     value="niedrig",
                     key="slider_kosten_wasserkraft",
-            )        
+            )
+                
+            with col6:
+                st.markdown("Langzeitspeicher H_2")
+                variante_gud_h2= st.select_slider(
+                    "Kostenszenario wählen:",
+                    options=["niedrig", "hoch"],
+                    value="niedrig",
+                    key="slider_kosten_gud_h2",
+            )            
 
         simulation_starten = st.form_submit_button(
                     "Simulation starten"
@@ -451,6 +462,13 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                      variante=variante_wasserkraft,
                 )
                 st.session_state["df_wasserkraft_kosten"]=df_wasserkraft_kosten
+
+                df_gud_h2_kosten= berechne_gud_h2_kosten_aus_simulation(
+                    ergebnis_dict=ergebnis_dict,
+                    variante=variante_gud_h2,
+                    ziel_entladen_gw=speicher_lang_entladen_gw
+                )
+                st.session_state["df_gud_h2_kosten"]=df_gud_h2_kosten
                 
                 
             #Zwischenspeichern der Leistungswerte je Jahr    
@@ -483,11 +501,20 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                  for jahr, df_jahr in ergebnis_dict.items()
             ])
 
+            df_abregelung= pd.DataFrame([
+                {
+                    "Jahr": jahr,
+                    "Abregelung [TWh]": df_jahr["Abregelung [MWh]"].sum()/1_000_000,
+                }
+                for jahr, df_jahr in ergebnis_dict.items()
+            ])
+
 
             st.session_state["df_gesamterzeugung"]=df_gesamterzeugung
             st.session_state["df_verbrauch"]=df_verbrauch
             st.session_state["df_leistungen"] = df_leistungen
             st.session_state["ziel_jahr"] = zielJahr
+            st.session_state["df_abregelung"]=df_abregelung
 
 
             #st.session_state["df_simulationen"]=ergebnis_dict
@@ -506,10 +533,33 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
             st.session_state["variante_offshore"] = variante_offshore
             st.session_state["variante_biomasse"] = variante_biomasse
             st.session_state["variante_wasserkraft"] = variante_wasserkraft
+            st.session_state["variante_gud_h2"]=variante_gud_h2
         
             # Nur das Zieljahr direkt anzeigen
             df_ziel = ergebnis_dict[zielJahr]
+
+            # st.write("H2-Speicher Eingabewerte:", {
+            #     "Kapazität [TWh]": speicher_lang_kapazitaet_twh,
+            #     "Ladeleistung (Elektrolyseur) [GW]": speicher_lang_laden_gw,
+            #     "Entladeleistung (Rückverstromung) [GW]": speicher_lang_entladen_gw,
+            #  "Startfüllstand [%]": start_lang_prozent,
+            #  })
+            # df_h2_check = pd.DataFrame([
+            #      {
+            #         "Jahr": jahr,
+            #         "Ueberschuss vor Speicher [TWh]": round(df_jahr["Ueberschuss ohne Speicher [MWh]"].sum() / 1_000_000, 2),
+            #          "Fehlmenge vor Speicher [TWh]": round(df_jahr["Fehlmenge ohne Speicher [MWh]"].sum() / 1_000_000, 2),
+            #          "Max. Fuellstand H2 [TWh]": round(df_jahr["Ladezustand Langzeitspeicher [MWh]"].max() / 1_000_000, 3),
+            #           "Fuellstand Jahresende [TWh]": round(df_jahr["Ladezustand Langzeitspeicher [MWh]"].iloc[-1] / 1_000_000, 3),
+            #       "Entladen H2 [TWh]": round(df_jahr["Entladen Langzeitspeicher [MWh]"].sum() / 1_000_000, 3),
+            #       }
+            #       for jahr, df_jahr in sorted(ergebnis_dict.items())
+            #      ])
+            # st.dataframe(df_h2_check)
+
+
             st.dataframe(df_ziel.head(100), width='stretch')
+
   
         
        
@@ -544,10 +594,10 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
 elif(auswahl_nav=="Simulationsdiagramme"):
     st.header("Simulationsergebnisse")
 
-
+#-----------------Kostenberechnung (Marios)-------------------------------
     if "df_pv_kosten" in st.session_state:
         variante_anzeige=st.session_state.get("variante_pv", "niedrig")
-        st.subheader(f"PV-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
+        st.subheader(f"Photovoltaik-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
         st.dataframe(
             st.session_state["df_pv_kosten"],
             width="stretch",
@@ -618,6 +668,7 @@ elif(auswahl_nav=="Simulationsdiagramme"):
                 "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
                 "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
                 "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
+
             },
         )
 
@@ -632,6 +683,29 @@ elif(auswahl_nav=="Simulationsdiagramme"):
                 "Jahr": st.column_config.NumberColumn("Jahr", format="%d"),
                 "Wasserkraft Leistung [GW]": st.column_config.NumberColumn("Wasserkraft Leistung [GW]", format="%.2f"),
                 "Wasserkraft Erzeugung [TWh]": st.column_config.NumberColumn("Wasserkraft Erzeugung [TWh]", format="%.2f"),
+                "Volllaststunden [h/a]": st.column_config.NumberColumn("Volllaststunden [h/a]", format="%.1f"),
+                "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
+                "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
+                "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
+                "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
+            },
+        )
+
+    if "df_gud_h2_kosten" in st.session_state:
+        variante_anzeige=st.session_state.get("variante_gud_h2", "niedrig")
+        st.subheader(f"Langzeitspeicher: Wasserstoff-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
+        st.caption(
+                     "Werte sind hier derzeit unregelmäßig weil die meiste Energie in Kurzzeitspeicher gespeichert wird." \
+                     "Wenn man in der Simulation für diese 0 einsetzt, nimmt LCOE einen etwas plausibleren Wert an."
+                )
+        st.dataframe(
+            st.session_state["df_gud_h2_kosten"],
+            width="stretch",
+            hide_index=True,
+            column_config={
+                "Jahr": st.column_config.NumberColumn("Jahr", format="%d"),
+                "GuD-H2 Leistung [GW]": st.column_config.NumberColumn("GuD-H2 Leistung [GW]", format="%.2f"),
+                "GuD-H2 Erzeugung [TWh]": st.column_config.NumberColumn("GuD-H2 Erzeugung [TWh]", format="%.2f"),
                 "Volllaststunden [h/a]": st.column_config.NumberColumn("Volllaststunden [h/a]", format="%.1f"),
                 "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
                 "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
@@ -803,6 +877,17 @@ elif(auswahl_nav=="Simulationsdiagramme"):
             st.plotly_chart(plot_fehlmenge_deckung(df_simulationen), width='stretch')
 
         st.divider()
+
+
+    if "df_abregelung" in st.session_state:
+        st.subheader("Abregelung/Export pro simuliertes Jahr")
+        fig_abregelung= plot_abregelung_jahre(
+            st.session_state["df_abregelung"],
+            st.session_state["ziel_jahr"])
+        st.plotly_chart(fig_abregelung, width='stretch')
+
+
+
 
 
     else:
@@ -992,7 +1077,11 @@ elif(auswahl_nav=="Erklärungen"):
     st.write("")
     st.write("Der Unterschied zwischen Windows und einem U-Boot? Wenn man ein Fenster öffnet, sterben beim U-Boot weniger Menschen")
 
-
+    st.write("")
+    st.write("Theoriewissen ist, wenn man etwas weiß, aber nicht umsetzt. "
+            "Praxiswissen ist, wenn man etwas umsetzen kann, ohne die Hintergründe zu verstehen. " \
+            "In diesen heiligen Hallen der Informatik findet man beides nicht: " \
+            "Wir wissen nicht was wir machen und auch nicht was passiert =D")
 
 #kpi karten
 

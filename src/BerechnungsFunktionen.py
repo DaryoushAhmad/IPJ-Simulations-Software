@@ -678,7 +678,7 @@ def plot_gesamterzeugung(df_gesamterzeugung, ziel_jahr):
                 x=df_gesamterzeugung["Jahr"],
                 y=df_gesamterzeugung[spalte],
                 mode="lines+markers",
-                name="Gesamtbruttoverbrauch",
+                name="Gesamterzeugung",
                 line=dict(color=farbe, width=2),
             )
         )
@@ -793,4 +793,58 @@ def plot_fehlmenge_deckung(df):
     return fig
 
 
+def plot_abregelung_jahre(df_abregelung, ziel_jahr):
+    meilensteine= [y for y in [2030,2035,2040,2045]if y <=ziel_jahr]
+    spalte = "Abregelung [TWh]"
+    farbe = "#d60910"
+    
+    fig= go.Figure()
 
+    # Vollständiger Verlauf bis ziel_jahr
+    fig.add_trace(
+            go.Scatter(
+                x=df_abregelung["Jahr"],
+                y=df_abregelung[spalte],
+                mode="lines+markers",
+                name="Abregelung",
+                line=dict(color=farbe, width=2),
+            )
+        )
+    df_meilen = df_abregelung[df_abregelung["Jahr"].isin(meilensteine)]
+    if not df_meilen.empty:
+            fig.add_trace(
+                go.Scatter(
+                    x=df_meilen["Jahr"],
+                    y=df_meilen[spalte],
+                    mode="markers+text",
+                    name=f"Meilensteine",
+                    showlegend=False,
+                    text=[f"{w:.1f}" for w in df_meilen[spalte]],
+                    textposition="top center",
+                    marker=dict(
+                        color=farbe,
+                        size=11,
+                        symbol="diamond",
+                        line=dict(color="black", width=1.5),
+                    ),
+                )
+            )
+
+    # Vertikale Hilfslinien für die relevanten Meilensteinjahre
+    for jahr in meilensteine:
+        fig.add_vline(
+            x=jahr,
+            line_dash="dot",
+            line_color="gray",
+            opacity=0.6,
+        )
+    meilen_text= ', '.join(map(str, meilensteine)) if meilensteine else 'keine'
+    fig.update_layout(
+        title=f"Abregelung bis {ziel_jahr} (Meilensteine: {meilen_text})",
+        xaxis_title="Jahr",
+        yaxis_title="Abregelung [TWh]",
+        hovermode="x unified",
+        xaxis=dict(dtick=1),
+        height=550,
+    )
+    return fig
