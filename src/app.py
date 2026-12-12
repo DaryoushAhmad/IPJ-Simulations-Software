@@ -389,7 +389,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
             )
                 
             with col6:
-                st.markdown("Langzeitspeicher H_2")
+                st.markdown("Langzeitspeicher $H_2$")
                 variante_gud_h2= st.select_slider(
                     "Kostenszenario wählen:",
                     options=["niedrig", "hoch"],
@@ -466,7 +466,8 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                 df_gud_h2_kosten= berechne_gud_h2_kosten_aus_simulation(
                     ergebnis_dict=ergebnis_dict,
                     variante=variante_gud_h2,
-                    ziel_entladen_gw=speicher_lang_entladen_gw
+                    ziel_entladen_gw=speicher_lang_entladen_gw,
+                    eta_entladen_prozent=n_lang_entladen, #Für Studienpfad hier None
                 )
                 st.session_state["df_gud_h2_kosten"]=df_gud_h2_kosten
                 
@@ -534,6 +535,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
             st.session_state["variante_biomasse"] = variante_biomasse
             st.session_state["variante_wasserkraft"] = variante_wasserkraft
             st.session_state["variante_gud_h2"]=variante_gud_h2
+            st.session_state["eta_entladen_prozent"]= n_lang_entladen
         
             # Nur das Zieljahr direkt anzeigen
             df_ziel = ergebnis_dict[zielJahr]
@@ -598,6 +600,7 @@ elif(auswahl_nav=="Simulationsdiagramme"):
     if "df_pv_kosten" in st.session_state:
         variante_anzeige=st.session_state.get("variante_pv", "niedrig")
         st.subheader(f"Photovoltaik-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
+        st.caption("Basisberechnung mit Studienwerten, Kostenberechnung mit berechneten Simulationswerten.")
         st.dataframe(
             st.session_state["df_pv_kosten"],
             width="stretch",
@@ -617,6 +620,7 @@ elif(auswahl_nav=="Simulationsdiagramme"):
     if "df_onshore_kosten" in st.session_state:
         variante_anzeige=st.session_state.get("variante_onshore", "niedrig")
         st.subheader(f"Wind Onshore-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
+        st.caption("Basisberechnung mit Studienwerten, Kostenberechnung mit berechneten Simulationswerten.")
         st.dataframe(
             st.session_state["df_onshore_kosten"],
             width="stretch",
@@ -636,6 +640,7 @@ elif(auswahl_nav=="Simulationsdiagramme"):
     if "df_offshore_kosten" in st.session_state:
         variante_anzeige=st.session_state.get("variante_offshore", "niedrig")
         st.subheader(f"Wind Offshore-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
+        st.caption("Basisberechnung mit Studienwerten, Kostenberechnung mit berechneten Simulationswerten.")
         st.dataframe(
             st.session_state["df_offshore_kosten"],
             width="stretch",
@@ -655,6 +660,8 @@ elif(auswahl_nav=="Simulationsdiagramme"):
     if "df_biomasse_kosten" in st.session_state:
         variante_anzeige=st.session_state.get("variante_biomasse", "niedrig")
         st.subheader(f"Biomasse-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
+        st.caption("Basisberechnung mit Studienwerten, Kostenberechnung mit berechneten Simulationswerten." \
+        "Substratpreise und Entwicklung aus Studienwerten in OPEX berücksichtigt.")
         st.dataframe(
             st.session_state["df_biomasse_kosten"],
             width="stretch",
@@ -675,6 +682,7 @@ elif(auswahl_nav=="Simulationsdiagramme"):
     if "df_wasserkraft_kosten" in st.session_state:
         variante_anzeige=st.session_state.get("variante_wasserkraft", "niedrig")
         st.subheader(f"Wasserkraft-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
+        st.caption("Aufgrund fehlender Daten, Annahme WACC= $5%$ und OPEX_var= 0 EUR/kWh")
         st.dataframe(
             st.session_state["df_wasserkraft_kosten"],
             width="stretch",
@@ -693,11 +701,11 @@ elif(auswahl_nav=="Simulationsdiagramme"):
 
     if "df_gud_h2_kosten" in st.session_state:
         variante_anzeige=st.session_state.get("variante_gud_h2", "niedrig")
-        st.subheader(f"Langzeitspeicher: Wasserstoff-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
-        st.caption(
-                     "Werte sind hier derzeit unregelmäßig weil die meiste Energie in Kurzzeitspeicher gespeichert wird." \
-                     "Wenn man in der Simulation für diese 0 einsetzt, nimmt LCOE einen etwas plausibleren Wert an."
-                )
+        test=st.session_state.get("eta_entladen_prozent")
+        st.subheader(f"Langzeitspeicher: Wasserstoff-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige}, $\eta$={test})")
+        st.caption("Berechnung mit Studienwerten und Wirkungsgrad aus Simulation. LCOE fällt so hoch aus," \
+        "da die Langzeitspeicherung in der Simulation nur wenige Vollaststunden hat." \
+        "Bei Erhöhter erzeugung und Speicherung sinkt LCOE.")
         st.dataframe(
             st.session_state["df_gud_h2_kosten"],
             width="stretch",

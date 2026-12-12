@@ -223,7 +223,7 @@ WONSHORE_PARAMS={
     "capex_2024_eur_kw": {"niedrig": 1300.0, "hoch": 1900.0}, #Basiswert
     "opex_fix_eur_kw_a": 32.0,
     "opex_var_eur_kwh": 0.007,
-    "ertragszuwachs_a": 0.5,
+    "ertragszuwachs_a": 0.005, #Wird nicht verwendet, da wir vlh in Simulation berechnen
     "degradation": 0.0,
     "lernrate": 0.05,
     "basis_leistung_onshore_gw": 72.29,  # Anfangsleistung aus Simulation.py (2026)
@@ -539,6 +539,7 @@ def berechne_gud_h2_kosten_aus_simulation(
 ergebnis_dict: dict,
     variante: str = "niedrig",
     ziel_entladen_gw: float | None = None,
+    eta_entladen_prozent: float | None=None,
 ) -> pd.DataFrame:
     
     #Berechnet VLH, CAPEX, OPEX und LCOE ausschließlich aus den Simulationsdaten.
@@ -547,11 +548,6 @@ ergebnis_dict: dict,
     #capex_basis = WASSERSTOFF_PARAMS["capex_2024_eur_kw"][variante]
     capex_vorjahr=LANGZEIT_H2_PARAMS["capex_2024_eur_kw"][variante]
     basis_gw = LANGZEIT_H2_PARAMS["basis_leistung_wasserstoff_gw"]
-    # leistung_vorjahr_gw= (
-    #         basis_leistung_gw
-    #         if basis_leistung_gw is not None
-    #         else WASSSERSTOFF_PARAMS["basis_leistung_wasserstoff_gw"]
-    #             )
 
     #gefüllte Jahre aus der Simulation übergeben
     sortierte_jahre = sorted(ergebnis_dict.items())
@@ -560,8 +556,6 @@ ergebnis_dict: dict,
     start_jahr=2026
     end_jahr= max(jahre) if jahre else 2035
     gesamt_schritte= max(1,end_jahr - start_jahr)
-    #if basis_leistung_gw is None:
-    #    basis_leistung_gw = WASSERSTOFF_PARAMS["basis_leistung_wasserstoff_gw"]
 
     rows = []
 
@@ -586,11 +580,14 @@ ergebnis_dict: dict,
         )
 
         #Wirkungsgrad für jedes Jahr
-        eta_el=float(
-            np.interp(
-                jahr, 
-                LANGZEIT_H2_PARAMS["eta_stuetzjahre"], 
-                LANGZEIT_H2_PARAMS["wirkungsgrad_el"])
+        if eta_entladen_prozent is not None and eta_entladen_prozent > 0:
+            eta_el= float(eta_entladen_prozent)/100.0 #Es wird der Simulationseingabewert für Wirkungsgrad verwendet
+        else:
+            eta_el=float(
+                np.interp(
+                    jahr, 
+                    LANGZEIT_H2_PARAMS["eta_stuetzjahre"], 
+                    LANGZEIT_H2_PARAMS["wirkungsgrad_el"])
         )
 
         # Brennstoffkosten pro erzeugter kWh Strom: (EUR/MWh / 1000) / eta_el
