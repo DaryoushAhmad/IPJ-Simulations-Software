@@ -228,7 +228,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
             col_links, col_mitte = st.columns(2)
 
             with col_links:
-                st.markdown("**Kurzzeitspeicher (Batterie)**")
+                st.markdown("**Kurzzeitspeicher (Batteriespeicher)**")
                 speicher_kurz_kapazitaet_gwh = st.number_input(
                     "Kapazität Kurzzeitspeicher [GWh]",
                     min_value=0.0,
@@ -985,25 +985,6 @@ elif(auswahl_nav=="Simulationsdiagramme"):
 
 
 
-# #---------- landwirtschaft ----------
-#     st.write("Landwirtschaft")
-    
-#     szenario_lastprofil_landwirtschaft_basis=st.text_input(
-#                 "Lastprofil für Landwirtschaft_Basis", value=""
-#             )
-    
-    
-#     #2 spalten erstellen für verbrauch landwirtschaft 2030 und 2045
-#     col_links, col_rechts=st.columns(2)
-#     with col_links:
-#         szenario_eingabe_verbrauch_landwirtschaft_2030=st.number_input(
-#             "Verbrauch Landwirtschaft[TWh] 2030", value=300
-#         )
-        
-#     with col_rechts:
-#         szenario_eingabe_verbrauch_landwirtschaft_2045=st.number_input(
-#             "Verbrauch Landwirtschaft[TWh] 2045", value=350
-#         )
 
 
 
