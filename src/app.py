@@ -49,7 +49,9 @@ from Kosten import(
      berechne_woffshore_kosten_aus_simulation,
      berechne_biomasse_kosten_aus_simulation,
      berechne_wasserkraft_kosten_aus_simulation,
+     berechne_batteriespeicher_kosten_aus_simulation,
      berechne_gud_h2_kosten_aus_simulation,
+     berechne_reservekraftwerk_kosten_aus_simulation,
      
 )
 
@@ -341,7 +343,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
         with st.container(border=True):
             st.subheader("Kostenszenarien")
 
-            col1, col2, col3=st.columns(3)
+            col1, col2, col3, col4 =st.columns(4)
             with col1:
                 st.markdown("Photovoltaik")
                 variante_pv= st.select_slider(
@@ -369,7 +371,6 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     key="slider_kosten_offshore",
             )        
 
-            col4, col5, col6 = st.columns(3)
             with col4:
                 st.markdown("Biomasse") 
                 variante_biomasse= st.select_slider(
@@ -379,6 +380,8 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                      key="slider_kosten_biomasse",
             )
 
+            col5, col6, col7, col8 = st.columns(4)    
+
             with col5:
                 st.markdown("Wasserkraft")
                 variante_wasserkraft= st.select_slider(
@@ -387,15 +390,33 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     value="niedrig",
                     key="slider_kosten_wasserkraft",
             )
-                
+
             with col6:
+                st.markdown("Batteriespeicher")
+                variante_batterie=st.select_slider(
+                    "Kostenszenario wählen:",
+                    options=["niedrig", "hoch"],
+                    value="niedrig",
+                    key="slider_kosten_batteriespeicher",
+
+                )    
+            with col7:
                 st.markdown("Langzeitspeicher $H_2$")
                 variante_gud_h2= st.select_slider(
                     "Kostenszenario wählen:",
                     options=["niedrig", "hoch"],
                     value="niedrig",
                     key="slider_kosten_gud_h2",
-            )            
+            )
+
+            with col8:
+                st.markdown("Reservekraftwerke (Gas- und Dampfturbine)")
+                variante_reservekraftwerk= st.select_slider(
+                "Kostenszenario wählen:",
+                options=["niedrig", "hoch"],
+                value="niedrig",
+                key="slider_kosten_reservekraftwerk",
+                )               
 
         simulation_starten = st.form_submit_button(
                     "Simulation starten"
@@ -463,6 +484,14 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                 )
                 st.session_state["df_wasserkraft_kosten"]=df_wasserkraft_kosten
 
+                df_batteriespeicher_kosten= berechne_batteriespeicher_kosten_aus_simulation(
+                    ergebnis_dict=ergebnis_dict,
+                    variante=variante_batterie,
+                    ziel_entladen_gw=speicher_kurz_leistung_gw,
+                    eta_kurz_prozent=n_kurz_ges, #Für Studienpfad hier None
+                )
+                st.session_state["df_batteriespeicher_kosten"]=df_batteriespeicher_kosten
+
                 df_gud_h2_kosten= berechne_gud_h2_kosten_aus_simulation(
                     ergebnis_dict=ergebnis_dict,
                     variante=variante_gud_h2,
@@ -470,6 +499,15 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     eta_entladen_prozent=n_lang_entladen, #Für Studienpfad hier None
                 )
                 st.session_state["df_gud_h2_kosten"]=df_gud_h2_kosten
+
+
+                df_reservekraftwerk_kosten= berechne_reservekraftwerk_kosten_aus_simulation(
+                    ergebnis_dict=ergebnis_dict,
+                    variante=variante_reservekraftwerk,
+                    ziel_entladen_gw=speicher_kurz_leistung_gw,
+                    eta_reserve_prozent=n_reserve, #Für Studienpfad hier None
+                )
+                st.session_state["df_reservekraftwerk_kosten"]=df_reservekraftwerk_kosten
                 
                 
             #Zwischenspeichern der Leistungswerte je Jahr    
@@ -534,8 +572,12 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
             st.session_state["variante_offshore"] = variante_offshore
             st.session_state["variante_biomasse"] = variante_biomasse
             st.session_state["variante_wasserkraft"] = variante_wasserkraft
+            st.session_state["variante_reservekraftwerk"]= variante_reservekraftwerk
             st.session_state["variante_gud_h2"]=variante_gud_h2
-            st.session_state["eta_entladen_prozent"]= n_lang_entladen
+            st.session_state["variante_batterie"]=variante_batterie
+            st.session_state["eta_kurz_prozent"]=n_kurz_ges #wirkungsgrad für Batteriespeicher
+            st.session_state["eta_entladen_prozent"]= n_lang_entladen #Wirkungsgrad für Langzeitspeicher
+            st.session_state["eta_reserve_prozent"]=n_reserve
         
             # Nur das Zieljahr direkt anzeigen
             df_ziel = ergebnis_dict[zielJahr]
@@ -597,131 +639,226 @@ elif(auswahl_nav=="Simulationsdiagramme"):
     st.header("Simulationsergebnisse")
 
 #-----------------Kostenberechnung (Marios)-------------------------------
-    if "df_pv_kosten" in st.session_state:
-        variante_anzeige=st.session_state.get("variante_pv", "niedrig")
-        st.subheader(f"Photovoltaik-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
-        st.caption("Basisberechnung mit Studienwerten, Kostenberechnung mit berechneten Simulationswerten.")
-        st.dataframe(
-            st.session_state["df_pv_kosten"],
-            width="stretch",
-            hide_index=True,
-            column_config={
-                "Jahr": st.column_config.NumberColumn("Jahr", format="%d"),
-                "PV Leistung [GW]": st.column_config.NumberColumn("PV Leistung [GW]", format="%.2f"),
-                "PV Erzeugung [TWh]": st.column_config.NumberColumn("PV Erzeugung [TWh]", format="%.2f"),
-                "Volllaststunden [h/a]": st.column_config.NumberColumn("Volllaststunden [h/a]", format="%.1f"),
-                "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
-                "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
-                "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
-                "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
-            },
-        )
+    with st.expander("Gesamte Kostentabelle für die Simulationsjahre"):
+        if "df_pv_kosten" in st.session_state:
+            variante_anzeige=st.session_state.get("variante_pv", "niedrig")
+            st.subheader(f"Photovoltaik-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
+            st.caption("Basisberechnung mit Studienwerten, Kostenberechnung mit berechneten Simulationswerten.")
+            st.dataframe(
+                st.session_state["df_pv_kosten"],
+                width="stretch",
+                hide_index=True,
+                column_config={
+                    "Jahr": st.column_config.NumberColumn("Jahr", format="%d"),
+                    "PV Leistung [GW]": st.column_config.NumberColumn("PV Leistung [GW]", format="%.2f"),
+                    "PV Erzeugung [TWh]": st.column_config.NumberColumn("PV Erzeugung [TWh]", format="%.2f"),
+                    "Volllaststunden [h/a]": st.column_config.NumberColumn("Volllaststunden [h/a]", format="%.1f"),
+                    "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
+                    "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
+                    "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
+                    "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
+                },
+            )
 
-    if "df_onshore_kosten" in st.session_state:
-        variante_anzeige=st.session_state.get("variante_onshore", "niedrig")
-        st.subheader(f"Wind Onshore-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
-        st.caption("Basisberechnung mit Studienwerten, Kostenberechnung mit berechneten Simulationswerten.")
-        st.dataframe(
-            st.session_state["df_onshore_kosten"],
-            width="stretch",
-            hide_index=True,
-            column_config={
-                "Jahr": st.column_config.NumberColumn("Jahr", format="%d"),
-                "Onshore Leistung [GW]": st.column_config.NumberColumn("Onshore Leistung [GW]", format="%.2f"),
-                "Onshore Erzeugung [TWh]": st.column_config.NumberColumn("Onshore Erzeugung [TWh]", format="%.2f"),
-                "Volllaststunden [h/a]": st.column_config.NumberColumn("Volllaststunden [h/a]", format="%.1f"),
-                "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
-                "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
-                "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
-                "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
-            },
-        )
+        if "df_onshore_kosten" in st.session_state:
+            variante_anzeige=st.session_state.get("variante_onshore", "niedrig")
+            st.subheader(f"Wind Onshore-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
+            st.caption("Basisberechnung mit Studienwerten, Kostenberechnung mit berechneten Simulationswerten.")
+            st.dataframe(
+                st.session_state["df_onshore_kosten"],
+                width="stretch",
+                hide_index=True,
+                column_config={
+                    "Jahr": st.column_config.NumberColumn("Jahr", format="%d"),
+                    "Onshore Leistung [GW]": st.column_config.NumberColumn("Onshore Leistung [GW]", format="%.2f"),
+                    "Onshore Erzeugung [TWh]": st.column_config.NumberColumn("Onshore Erzeugung [TWh]", format="%.2f"),
+                    "Volllaststunden [h/a]": st.column_config.NumberColumn("Volllaststunden [h/a]", format="%.1f"),
+                    "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
+                    "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
+                    "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
+                    "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
+                },
+            )
 
-    if "df_offshore_kosten" in st.session_state:
-        variante_anzeige=st.session_state.get("variante_offshore", "niedrig")
-        st.subheader(f"Wind Offshore-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
-        st.caption("Basisberechnung mit Studienwerten, Kostenberechnung mit berechneten Simulationswerten.")
-        st.dataframe(
-            st.session_state["df_offshore_kosten"],
-            width="stretch",
-            hide_index=True,
-            column_config={
-                "Jahr": st.column_config.NumberColumn("Jahr", format="%d"),
-                "Offshore Leistung [GW]": st.column_config.NumberColumn("Offshore Leistung [GW]", format="%.2f"),
-                "Offshore Erzeugung [TWh]": st.column_config.NumberColumn("Offshore Erzeugung [TWh]", format="%.2f"),
-                "Volllaststunden [h/a]": st.column_config.NumberColumn("Volllaststunden [h/a]", format="%.1f"),
-                "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
-                "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
-                "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
-                "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
-            },
-        )
+        if "df_offshore_kosten" in st.session_state:
+            variante_anzeige=st.session_state.get("variante_offshore", "niedrig")
+            st.subheader(f"Wind Offshore-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
+            st.caption("Basisberechnung mit Studienwerten, Kostenberechnung mit berechneten Simulationswerten.")
+            st.dataframe(
+                st.session_state["df_offshore_kosten"],
+                width="stretch",
+                hide_index=True,
+                column_config={
+                    "Jahr": st.column_config.NumberColumn("Jahr", format="%d"),
+                    "Offshore Leistung [GW]": st.column_config.NumberColumn("Offshore Leistung [GW]", format="%.2f"),
+                    "Offshore Erzeugung [TWh]": st.column_config.NumberColumn("Offshore Erzeugung [TWh]", format="%.2f"),
+                    "Volllaststunden [h/a]": st.column_config.NumberColumn("Volllaststunden [h/a]", format="%.1f"),
+                    "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
+                    "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
+                    "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
+                    "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
+                },
+            )
 
-    if "df_biomasse_kosten" in st.session_state:
-        variante_anzeige=st.session_state.get("variante_biomasse", "niedrig")
-        st.subheader(f"Biomasse-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
-        st.caption("Basisberechnung mit Studienwerten, Kostenberechnung mit berechneten Simulationswerten." \
-        "Substratpreise und Entwicklung aus Studienwerten in OPEX berücksichtigt.")
-        st.dataframe(
-            st.session_state["df_biomasse_kosten"],
-            width="stretch",
-            hide_index=True,
-            column_config={
-                "Jahr": st.column_config.NumberColumn("Jahr", format="%d"),
-                "Biomasse Leistung [GW]": st.column_config.NumberColumn("Biomasse Leistung [GW]", format="%.2f"),
-                "Biomasse Erzeugung [TWh]": st.column_config.NumberColumn("Biomasse Erzeugung [TWh]", format="%.2f"),
-                "Volllaststunden [h/a]": st.column_config.NumberColumn("Volllaststunden [h/a]", format="%.1f"),
-                "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
-                "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
-                "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
-                "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
+        if "df_biomasse_kosten" in st.session_state:
+            variante_anzeige=st.session_state.get("variante_biomasse", "niedrig")
+            st.subheader(f"Biomasse-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
+            st.caption("Basisberechnung mit Studienwerten, Kostenberechnung mit berechneten Simulationswerten." \
+            "Substratpreise und Entwicklung aus Studienwerten in OPEX berücksichtigt.")
+            st.dataframe(
+                st.session_state["df_biomasse_kosten"],
+                width="stretch",
+                hide_index=True,
+                column_config={
+                    "Jahr": st.column_config.NumberColumn("Jahr", format="%d"),
+                    "Biomasse Leistung [GW]": st.column_config.NumberColumn("Biomasse Leistung [GW]", format="%.2f"),
+                    "Biomasse Erzeugung [TWh]": st.column_config.NumberColumn("Biomasse Erzeugung [TWh]", format="%.2f"),
+                    "Volllaststunden [h/a]": st.column_config.NumberColumn("Volllaststunden [h/a]", format="%.1f"),
+                    "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
+                    "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
+                    "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
+                    "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
 
-            },
-        )
+                },
+            )
 
-    if "df_wasserkraft_kosten" in st.session_state:
-        variante_anzeige=st.session_state.get("variante_wasserkraft", "niedrig")
-        st.subheader(f"Wasserkraft-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
-        st.caption("Aufgrund fehlender Daten, Annahme WACC= $5%$ und OPEX_var= 0 EUR/kWh")
-        st.dataframe(
-            st.session_state["df_wasserkraft_kosten"],
-            width="stretch",
-            hide_index=True,
-            column_config={
-                "Jahr": st.column_config.NumberColumn("Jahr", format="%d"),
-                "Wasserkraft Leistung [GW]": st.column_config.NumberColumn("Wasserkraft Leistung [GW]", format="%.2f"),
-                "Wasserkraft Erzeugung [TWh]": st.column_config.NumberColumn("Wasserkraft Erzeugung [TWh]", format="%.2f"),
-                "Volllaststunden [h/a]": st.column_config.NumberColumn("Volllaststunden [h/a]", format="%.1f"),
-                "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
-                "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
-                "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
-                "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
-            },
-        )
+        if "df_wasserkraft_kosten" in st.session_state:
+            variante_anzeige=st.session_state.get("variante_wasserkraft", "niedrig")
+            st.subheader(f"Wasserkraft-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige})")
+            st.caption("Aufgrund fehlender Daten, Annahme WACC= $5%$ und OPEX_var= 0 EUR/kWh")
+            st.dataframe(
+                st.session_state["df_wasserkraft_kosten"],
+                width="stretch",
+                hide_index=True,
+                column_config={
+                    "Jahr": st.column_config.NumberColumn("Jahr", format="%d"),
+                    "Wasserkraft Leistung [GW]": st.column_config.NumberColumn("Wasserkraft Leistung [GW]", format="%.2f"),
+                    "Wasserkraft Erzeugung [TWh]": st.column_config.NumberColumn("Wasserkraft Erzeugung [TWh]", format="%.2f"),
+                    "Volllaststunden [h/a]": st.column_config.NumberColumn("Volllaststunden [h/a]", format="%.1f"),
+                    "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
+                    "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
+                    "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
+                    "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
+                },
+            )
 
-    if "df_gud_h2_kosten" in st.session_state:
-        variante_anzeige=st.session_state.get("variante_gud_h2", "niedrig")
-        test=st.session_state.get("eta_entladen_prozent")
-        st.subheader(f"Langzeitspeicher: Wasserstoff-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige}, $\eta$={test})")
-        st.caption("Berechnung mit Studienwerten und Wirkungsgrad aus Simulation. LCOE fällt so hoch aus," \
-        "da die Langzeitspeicherung in der Simulation nur wenige Vollaststunden hat." \
-        "Bei Erhöhter erzeugung und Speicherung sinkt LCOE.")
-        st.dataframe(
-            st.session_state["df_gud_h2_kosten"],
-            width="stretch",
-            hide_index=True,
-            column_config={
-                "Jahr": st.column_config.NumberColumn("Jahr", format="%d"),
-                "GuD-H2 Leistung [GW]": st.column_config.NumberColumn("GuD-H2 Leistung [GW]", format="%.2f"),
-                "GuD-H2 Erzeugung [TWh]": st.column_config.NumberColumn("GuD-H2 Erzeugung [TWh]", format="%.2f"),
-                "Volllaststunden [h/a]": st.column_config.NumberColumn("Volllaststunden [h/a]", format="%.1f"),
-                "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
-                "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
-                "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
-                "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
-            },
-        )
+        if "df_batteriespeicher_kosten" in st.session_state:
+            variante_anzeige=st.session_state.get("variante_batterie", "niedrig")
+            test=st.session_state.get("eta_kurz_prozent")
+            st.subheader(f"Kurzzeitspeicher: Batteriespeicher & Volllaststunden (Simulation, Szenario: {variante_anzeige}, $\eta$={test})")
+            st.caption("Berechnung mit Studienwerten und Wirkungsgrad aus Simulation. LCOE fällt so hoch aus," \
+            "da die Langzeitspeicherung in der Simulation nur wenige Vollaststunden hat." \
+            "Bei Erhöhter erzeugung und Speicherung sinkt LCOE.")
+            st.dataframe(
+                st.session_state["df_batteriespeicher_kosten"],
+                width="stretch",
+                hide_index=True,
+                column_config={
+                    "Jahr": st.column_config.NumberColumn("Jahr", format="%d"),
+                    "Batteriespeicher Leistung [GW]": st.column_config.NumberColumn("Batteriespeicher Leistung [GW]", format="%.2f"),
+                    "Batteriespeicher Erzeugung [TWh]": st.column_config.NumberColumn("Batteriespeicher Erzeugung [TWh]", format="%.2f"),
+                    "Volllaststunden [h/a]": st.column_config.NumberColumn("Volllaststunden [h/a]", format="%.1f"),
+                    "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
+                    "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
+                    "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
+                    "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
+                },
+            )
 
+        if "df_gud_h2_kosten" in st.session_state:
+            variante_anzeige=st.session_state.get("variante_gud_h2", "niedrig")
+            test=st.session_state.get("eta_entladen_prozent")
+            st.subheader(f"Langzeitspeicher: Wasserstoff-Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige}, $\eta$={test})")
+            st.caption("Berechnung mit Studienwerten und Wirkungsgrad aus Simulation. LCOE fällt so hoch aus," \
+            "da die Langzeitspeicherung in der Simulation nur wenige Vollaststunden hat." \
+            "Bei Erhöhter erzeugung und Speicherung sinkt LCOE.")
+            st.dataframe(
+                st.session_state["df_gud_h2_kosten"],
+                width="stretch",
+                hide_index=True,
+                column_config={
+                    "Jahr": st.column_config.NumberColumn("Jahr", format="%d"),
+                    "GuD-H2 Leistung [GW]": st.column_config.NumberColumn("GuD-H2 Leistung [GW]", format="%.2f"),
+                    "GuD-H2 Erzeugung [TWh]": st.column_config.NumberColumn("GuD-H2 Erzeugung [TWh]", format="%.2f"),
+                    "Volllaststunden [h/a]": st.column_config.NumberColumn("Volllaststunden [h/a]", format="%.1f"),
+                    "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
+                    "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
+                    "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
+                    "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
+                },
+            )
+
+        if "df_reservekraftwerk_kosten" in st.session_state:
+            variante_anzeige=st.session_state.get("variante_reservekraftwerk", "niedrig")
+            test=st.session_state.get("eta_reserve_prozent")
+            st.subheader(f"Reservekraftwerke: Kosten & Volllaststunden (Simulation, Szenario: {variante_anzeige}, $\eta$={test})")
+            st.caption("Berechnung mit Studienwerten und Wirkungsgrad aus Simulation. LCOE fällt so hoch aus," \
+            "da die Langzeitspeicherung in der Simulation nur wenige Vollaststunden hat." \
+            "Bei Erhöhter erzeugung und Speicherung sinkt LCOE.")
+            st.dataframe(
+                st.session_state["df_reservekraftwerk_kosten"],
+                width="stretch",
+                hide_index=True,
+                column_config={
+                    "Jahr": st.column_config.NumberColumn("Jahr", format="%d"),
+                    "Reservekraftwerk Leistung [GW]": st.column_config.NumberColumn("Reservekraftwerk Leistung [GW]", format="%.2f"),
+                    "Reservekraftwerk Erzeugung [TWh]": st.column_config.NumberColumn("Reservekraftwerk Erzeugung [TWh]", format="%.2f"),
+                    "Volllaststunden [h/a]": st.column_config.NumberColumn("Volllaststunden [h/a]", format="%.1f"),
+                    "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
+                    "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
+                    "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
+                    "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
+                },
+            )
+
+    #Kosten nur für das ausgewählte Jahr anzeigen
+    if "ziel_jahr" in st.session_state:
+        ziel_jahr_anzeige= st.session_state["ziel_jahr"]
+
+        technologien_kosten=[
+            ("Photovoltaik", "df_pv_kosten", "variante_pv"),
+            ("Wind Offshore", "df_offshore_kosten", "variante_offshore"),
+            ("Wind Onshore", "df_onshore_kosten", "variante_onshore"),
+            ("Biomasse", "df_biomasse_kosten", "variante_biomasse"),
+            ("Wasserkraft", "df_wasserkraft_kosten", "variante_wasserkraft"),
+            ("Batteriespeicher", "df_batteriespeicher_kosten", "variante_batterie"),
+            ("Langzeitspeicher (GuD-H2)", "df_gud_h2_kosten", "variante_gud_h2"),
+            ("Reservekraftwerke", "df_reservekraftwerk_kosten", "variante_reservekraftwerk"),
+        ]
+
+        zieljahr_kosten_zeilen= []
+        for label, state_key, variante_key in technologien_kosten:
+            df_k= st.session_state.get(state_key) #hole den Key
+            if df_k is not None and not df_k.empty: #Wenn nicht none oder leer ist dann haste nen treffer!!!
+                treffer= df_k[df_k["Jahr"]==ziel_jahr_anzeige] #Treffer wenn Jahr in schleife dem Zieljahr entspricht
+                if not treffer.empty:
+
+                    zeile=treffer.iloc[0] #wenn nicht empty dann füge alles zusammen
+                    szenario_wert=st.session_state.get(variante_key, "niedrig" )
+                    zieljahr_kosten_zeilen.append({
+                        "Technologie": label,
+                        "Kostenszenario": szenario_wert,
+                        "CAPEX spez. [EUR/kW]": zeile["CAPEX spez. [EUR/kW]"],
+                        "CAPEX gesamt [Mio. EUR]": zeile["CAPEX gesamt [Mio. EUR]"],
+                        "OPEX gesamt/a [Mio. EUR]": zeile["OPEX gesamt/a [Mio. EUR]"],
+                        "LCOE [ct/kWh]": zeile["LCOE [ct/kWh]"],                        
+                        })
+
+        if zieljahr_kosten_zeilen:
+            df_kosten_zieljahr= pd.DataFrame(zieljahr_kosten_zeilen)
+            st.subheader(f"Kostenübersicht für das Simulationsjahr ({ziel_jahr_anzeige})")
+            st.dataframe(
+                df_kosten_zieljahr,
+                width="stretch",
+                hide_index=True,
+                column_config={
+                    "Technologie": st.column_config.TextColumn("Technologie"),
+                    "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
+                    "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
+                    "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
+                    "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
+                },
+            )
     #--------------Installierte Leistung (Marios)-------------------------
     #sofern zwischengespeicherte Daten vorliegen:
     if "df_leistungen" in st.session_state:
