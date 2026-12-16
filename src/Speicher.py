@@ -324,6 +324,8 @@ def simuliere_speicher_zeitraum(
 
         #Für Kostenberechnung Rückverstromungsleistung
         df_jahr["H2 Entladen [GW]"]= lang_entladen_jahr
+        df_jahr["Batteriespeicher [GW]"]=kurz_p_jahr
+        df_jahr["Reservekraftwerk [GW]"]=reserve_jahr
 
 
 

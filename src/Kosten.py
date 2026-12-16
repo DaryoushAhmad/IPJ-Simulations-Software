@@ -97,8 +97,10 @@ def berechne_pv_kosten_aus_simulation(
             capex_spez = capex_vorjahr
 
         # Gesamtkosten [Mio. EUR] für die simulierte PV-Leistung
+        zubau_gw= max(0.0,leistung_gw-leistung_vorjahr_gw)
+        zubau_kw=zubau_gw*1_000_000.0
         leistung_kw = leistung_gw * 1_000_000.0
-        capex_gesamt_mio_eur = (capex_spez * leistung_kw) / 1_000_000.0
+        capex_gesamt_mio_eur = (capex_spez * zubau_kw) / 1_000_000.0
         opex_gesamt_mio_eur = (PV_PARAMS["opex_fix_eur_kw_a"] * leistung_kw) / 1_000_000.0
 
         # LCOE [ct/kWh]
@@ -189,8 +191,10 @@ def berechne_woffshore_kosten_aus_simulation(
             capex_spez = capex_vorjahr
 
         # Gesamtkosten [Mio. EUR] für die simulierte Leistung
+        zubau_gw= max(0.0,leistung_gw-leistung_vorjahr_gw)
+        zubau_kw=zubau_gw*1_000_000.0
         leistung_kw = leistung_gw * 1_000_000.0
-        capex_gesamt_mio_eur = (capex_spez * leistung_kw) / 1_000_000.0
+        capex_gesamt_mio_eur = (capex_spez * zubau_kw) / 1_000_000.0
         opex_gesamt_mio_eur = ((WOFFSHORE_PARAMS["opex_fix_eur_kw_a"]+WOFFSHORE_PARAMS["opex_var_eur_kwh"] * vlh) * leistung_kw) / 1_000_000.0
 
         # LCOE [ct/kWh]
@@ -280,8 +284,10 @@ def berechne_wonshore_kosten_aus_simulation(
             capex_spez = capex_vorjahr
 
         # Gesamtkosten [Mio. EUR] für die simulierte Leistung
+        zubau_gw= max(0.0,leistung_gw-leistung_vorjahr_gw)
+        zubau_kw=zubau_gw*1_000_000.0
         leistung_kw = leistung_gw * 1_000_000.0
-        capex_gesamt_mio_eur = (capex_spez * leistung_kw) / 1_000_000.0
+        capex_gesamt_mio_eur = (capex_spez * zubau_kw) / 1_000_000.0
         opex_gesamt_mio_eur = ((WONSHORE_PARAMS["opex_fix_eur_kw_a"]+WONSHORE_PARAMS["opex_var_eur_kwh"] * vlh) * leistung_kw) / 1_000_000.0
 
         # LCOE [ct/kWh]
@@ -388,8 +394,10 @@ ergebnis_dict: dict,
         opex_var_gesamt_eur_kwh = BIOMASSE_PARAMS["opex_var_eur_kwh"] + substrat_eur_kwh_el
 
         # Gesamtkosten [Mio. EUR] für die simulierte Leistung
+        zubau_gw= max(0.0,leistung_gw-leistung_vorjahr_gw)
+        zubau_kw=zubau_gw*1_000_000.0
         leistung_kw = leistung_gw * 1_000_000.0
-        capex_gesamt_mio_eur = (capex_spez * leistung_kw) / 1_000_000.0
+        capex_gesamt_mio_eur = (capex_spez * zubau_kw) / 1_000_000.0
         opex_gesamt_mio_eur = ((BIOMASSE_PARAMS["opex_fix_eur_kw_a"][variante]+opex_var_gesamt_eur_kwh*vlh) * leistung_kw) / 1_000_000.0
 
         # LCOE [ct/kWh]
@@ -477,8 +485,11 @@ ergebnis_dict: dict,
             capex_spez = capex_vorjahr
 
         # Gesamtkosten [Mio. EUR] für die simulierte Leistung
+        zubau_gw= max(0.0,leistung_gw-leistung_vorjahr_gw)
+        zubau_kw=zubau_gw*1_000_000.0
         leistung_kw = leistung_gw * 1_000_000.0
-        capex_gesamt_mio_eur = (capex_spez * leistung_kw) / 1_000_000.0
+        capex_gesamt_mio_eur = (capex_spez * zubau_kw) / 1_000_000.0 #GesamtCAPEX  nun NUR auf die im Jahr installierte Leistung
+        #OPEX auf die Gesamte installationsleistung
         opex_gesamt_mio_eur = ((WASSERKRAFT_PARAMS["opex_fix_eur_kw_a"][variante]+WASSERKRAFT_PARAMS["opex_var_eur_kwh"]) * leistung_kw) / 1_000_000.0
 
         # LCOE [ct/kWh]
@@ -506,6 +517,110 @@ ergebnis_dict: dict,
 
 #--------------------------------------------------------------------------------
 # NOCH NICHT UMSETZUNGSFÄHIG DA ICH KAIS ALGORITHMIK NOCH NACHVOLLZIEHEN MUSS
+
+BATTERIESPEICHER_PARAMS={
+    "lebensdauer_a": 15,
+    "wacc_real": 0.07,
+    "capex_2024_eur_kw": {"niedrig": 450.0, "hoch": 800.0}, #Basiswert
+    "opex_fix_eur_kw_a": {"niedrig": 13.50, "hoch": 24.0}, 
+    "opex_var_eur_kwh": 0.0,
+    "ertragszuwachs_a": 0.0,
+    "degradation": 0.0,
+    "lernrate": 0, #LERNRATE FEHLT DER WERT, da es keine Lernkurve gibt
+    "basis_leistung_batteriespeicher_gw": 15.0,    #Entspricht Speicher.py
+    }
+
+def _barwertfaktoren_batteriespeicher():
+    lebensdauer = BATTERIESPEICHER_PARAMS["lebensdauer_a"]
+    wacc = BATTERIESPEICHER_PARAMS["wacc_real"]
+    degradation = BATTERIESPEICHER_PARAMS["degradation"]
+
+    af = (1.0 - (1.0 + wacc) ** (-lebensdauer)) / wacc #Excel Annuitätenfaktor: (1-(1+WACCreal)^-Lebensdauer)/WACCreal
+    q = (1.0 - degradation) / (1.0 + wacc) #Hilfsfunktion
+    ef = (1.0 / (1.0 + wacc)) * (1.0 - q**lebensdauer) / (1.0 - q) #Excel Energie-Barwertfaktor: (1/(1+WACCreal))*(1-((1-Degration)/(1+WACCreal))^lebensdauer)/(1-(1-Degration)/(1+WACCreal))
+    lernkurve = 0 #Keine Lernkurve enthalten
+
+    return af, ef, lernkurve #Zur Berechnung zurückgeben
+
+def berechne_batteriespeicher_kosten_aus_simulation(
+ergebnis_dict: dict,
+    variante: str = "niedrig",
+    ziel_entladen_gw: float | None = None,
+    eta_kurz_prozent: float | None=None,
+) -> pd.DataFrame:
+    
+    #Berechnet VLH, CAPEX, OPEX und LCOE ausschließlich aus den Simulationsdaten.
+    af, ef, lernkurve = _barwertfaktoren_batteriespeicher()
+
+    #capex_basis = WASSERSTOFF_PARAMS["capex_2024_eur_kw"][variante]
+    capex_vorjahr=BATTERIESPEICHER_PARAMS["capex_2024_eur_kw"][variante]
+    basis_gw = BATTERIESPEICHER_PARAMS["basis_leistung_batteriespeicher_gw"]
+    leistung_vorjahr_gw=basis_gw
+
+    #gefüllte Jahre aus der Simulation übergeben
+    sortierte_jahre = sorted(ergebnis_dict.items())
+
+    jahre= [j for j, _ in sortierte_jahre]
+    start_jahr=2026
+    end_jahr= max(jahre) if jahre else 2035
+    gesamt_schritte= max(1,end_jahr - start_jahr)
+
+    rows = []
+
+    for jahr, df_jahr in sortierte_jahre:
+        if "Batteriespeicher [GW]" in df_jahr.columns:
+            leistung_gw = float(df_jahr["Batteriespeicher [GW]"].iloc[0]) 
+        elif ziel_entladen_gw is not None:
+            faktor= min(1.0, max(0.0,(jahr-start_jahr) / gesamt_schritte))
+            leistung_gw = basis_gw + (ziel_entladen_gw - basis_gw) * faktor
+
+        else:
+            leistung_gw= 0.0
+
+        erzeugung_mwh = float(df_jahr["Entladen Kurzzeitspeicher [MWh]"].sum())
+
+        #Wirkungsgrad für jedes Jahr
+        #eta_el= float(eta_kurz_prozent)/100.0 #Es wird der Simulationseingabewert für Wirkungsgrad verwendet
+
+        opex_var_gesamt_eur_kwh = BATTERIESPEICHER_PARAMS["opex_var_eur_kwh"]
+
+        # Volllaststunden [kWh/(kW*a)] aus simulierter Erzeugung und Wind Onshore-Leistung
+        vlh = (erzeugung_mwh / (leistung_gw*1_000.0)) if leistung_gw > 0 else 0.0
+
+        #capex_spez = capex_vorjahr * ((leistung_gw / leistung_vorjahr_gw) ** lernkurve)
+        capex_spez = capex_vorjahr
+
+        # Gesamtkosten [Mio. EUR] für die simulierte Leistung
+        zuwachs_gw=max(0.0,leistung_gw-leistung_vorjahr_gw)
+        zuwachs_kw=zuwachs_gw*1_000_000
+        leistung_kw = leistung_gw * 1_000_000.0
+        capex_gesamt_mio_eur = (capex_spez * zuwachs_kw) / 1_000_000.0
+        opex_gesamt_mio_eur = (
+            (BATTERIESPEICHER_PARAMS["opex_fix_eur_kw_a"][variante] + opex_var_gesamt_eur_kwh * vlh) *leistung_kw) / 1_000_000.0
+
+        # LCOE [ct/kWh]
+        nenner = vlh * ef
+        lcoe_ct_kwh = (
+            (
+                (capex_spez 
+                 + BATTERIESPEICHER_PARAMS["opex_fix_eur_kw_a"][variante] * af
+                 + opex_var_gesamt_eur_kwh * vlh * ef) / nenner) * 100.0 #Umrechnung auf ct
+            if nenner > 0 else float("nan")
+        )
+
+        rows.append({
+            "Jahr": jahr,
+            "Batteriespeicher Leistung [GW]": round(leistung_gw, 2),
+            "Batteriespeicher Erzeugung [TWh]": round(erzeugung_mwh / 1_000_000.0, 2),
+            "Volllaststunden [h/a]": round(vlh, 1),
+            "CAPEX spez. [EUR/kW]": round(capex_spez, 2),
+            "CAPEX gesamt [Mio. EUR]": round(capex_gesamt_mio_eur, 2),
+            "OPEX gesamt/a [Mio. EUR]": round(opex_gesamt_mio_eur, 2),
+            "LCOE [ct/kWh]": round(lcoe_ct_kwh, 2),
+        })
+        leistung_vorjahr_gw=leistung_gw
+    return pd.DataFrame(rows)
+
 
 LANGZEIT_H2_PARAMS={
     "lebensdauer_a": 30,
@@ -548,6 +663,7 @@ ergebnis_dict: dict,
     #capex_basis = WASSERSTOFF_PARAMS["capex_2024_eur_kw"][variante]
     capex_vorjahr=LANGZEIT_H2_PARAMS["capex_2024_eur_kw"][variante]
     basis_gw = LANGZEIT_H2_PARAMS["basis_leistung_wasserstoff_gw"]
+    leistung_vorjahr_gw=basis_gw
 
     #gefüllte Jahre aus der Simulation übergeben
     sortierte_jahre = sorted(ergebnis_dict.items())
@@ -601,8 +717,10 @@ ergebnis_dict: dict,
         capex_spez = capex_vorjahr
 
         # Gesamtkosten [Mio. EUR] für die simulierte Leistung
+        zuwachs_gw=max(0.0,leistung_gw-leistung_vorjahr_gw)
+        zuwachs_kw=zuwachs_gw*1_000_000.0
         leistung_kw = leistung_gw * 1_000_000.0
-        capex_gesamt_mio_eur = (capex_spez * leistung_kw) / 1_000_000.0
+        capex_gesamt_mio_eur = (capex_spez * zuwachs_kw) / 1_000_000.0
         opex_gesamt_mio_eur = (
             (LANGZEIT_H2_PARAMS["opex_fix_eur_kw_a"]+opex_var_gesamt_eur_kwh * vlh) *leistung_kw) / 1_000_000.0
 
@@ -626,5 +744,111 @@ ergebnis_dict: dict,
             "OPEX gesamt/a [Mio. EUR]": round(opex_gesamt_mio_eur, 2),
             "LCOE [ct/kWh]": round(lcoe_ct_kwh, 2),
         })
+        leistung_vorjahr_gw=leistung_gw
+    return pd.DataFrame(rows)
+
+
+
+RESERVEKRAFTWERKE_PARAMS={
+    "lebensdauer_a": 30,
+    "wacc_real": 0.064,
+    "capex_2024_eur_kw": {"niedrig": 900, "hoch": 1300.0}, #Basiswert
+    "opex_fix_eur_kw_a": 20.0, 
+    "opex_var_eur_kwh": 0.005,
+    "ertragszuwachs_a": 0.0,
+    "degradation": 0.0,
+    "lernrate": 0, #LERNRATE FEHLT DER WERT, da es keine Lernkurve gibt
+    "basis_leistung_reservekraftwerk_gw": 35.0,    #Entspricht Speicher.py
+    }
+
+def _barwertfaktoren_reservekraftwerke():
+    lebensdauer = RESERVEKRAFTWERKE_PARAMS["lebensdauer_a"]
+    wacc = RESERVEKRAFTWERKE_PARAMS["wacc_real"]
+    degradation = RESERVEKRAFTWERKE_PARAMS["degradation"]
+
+    af = (1.0 - (1.0 + wacc) ** (-lebensdauer)) / wacc #Excel Annuitätenfaktor: (1-(1+WACCreal)^-Lebensdauer)/WACCreal
+    q = (1.0 - degradation) / (1.0 + wacc) #Hilfsfunktion
+    ef = (1.0 / (1.0 + wacc)) * (1.0 - q**lebensdauer) / (1.0 - q) #Excel Energie-Barwertfaktor: (1/(1+WACCreal))*(1-((1-Degration)/(1+WACCreal))^lebensdauer)/(1-(1-Degration)/(1+WACCreal))
+    lernkurve = 0 #Keine Lernkurve enthalten
+
+    return af, ef, lernkurve #Zur Berechnung zurückgeben
+
+def berechne_reservekraftwerk_kosten_aus_simulation(
+ergebnis_dict: dict,
+    variante: str = "niedrig",
+    ziel_entladen_gw: float | None = None,
+    eta_reserve_prozent: float | None=None,
+) -> pd.DataFrame:
+    
+    #Berechnet VLH, CAPEX, OPEX und LCOE ausschließlich aus den Simulationsdaten.
+    af, ef, lernkurve = _barwertfaktoren_reservekraftwerke()
+
+    #capex_basis = WASSERSTOFF_PARAMS["capex_2024_eur_kw"][variante]
+    capex_vorjahr=RESERVEKRAFTWERKE_PARAMS["capex_2024_eur_kw"][variante]
+    basis_gw = RESERVEKRAFTWERKE_PARAMS["basis_leistung_reservekraftwerk_gw"]
+    leistung_vorjahr_gw=basis_gw
+
+    #gefüllte Jahre aus der Simulation übergeben
+    sortierte_jahre = sorted(ergebnis_dict.items())
+
+    jahre= [j for j, _ in sortierte_jahre]
+    start_jahr=2026
+    end_jahr= max(jahre) if jahre else 2035
+    gesamt_schritte= max(1,end_jahr - start_jahr)
+
+    rows = []
+
+    for jahr, df_jahr in sortierte_jahre:
+        if "Batteriespeicher [GW]" in df_jahr.columns:
+            leistung_gw = float(df_jahr["Reservekraftwerk [GW]"].iloc[0]) 
+        elif ziel_entladen_gw is not None:
+            faktor= min(1.0, max(0.0,(jahr-start_jahr) / gesamt_schritte))
+            leistung_gw = basis_gw + (ziel_entladen_gw - basis_gw) * faktor
+
+        else:
+            leistung_gw= 0.0
+
+        erzeugung_mwh = float(df_jahr["Reservekraftwerke [MWh]"].sum())
+
+        #Wirkungsgrad für jedes Jahr
+        #eta_el= float(eta_reserve_prozent)/100.0 #Es wird der Simulationseingabewert für Wirkungsgrad verwendet
+
+        opex_var_gesamt_eur_kwh = RESERVEKRAFTWERKE_PARAMS["opex_var_eur_kwh"]
+
+        # Volllaststunden [kWh/(kW*a)] aus simulierter Erzeugung und Wind Onshore-Leistung
+        vlh = (erzeugung_mwh / (leistung_gw*1_000.0)) if leistung_gw > 0 else 0.0
+
+        #capex_spez = capex_vorjahr * ((leistung_gw / leistung_vorjahr_gw) ** lernkurve)
+        capex_spez = capex_vorjahr
+
+        # Gesamtkosten [Mio. EUR] für die simulierte Leistung
+        zuwachs_gw=max(0.0,leistung_gw-leistung_vorjahr_gw)
+        zuwachs_kw=zuwachs_gw*1_000_000
+        leistung_kw = leistung_gw * 1_000_000.0
+        capex_gesamt_mio_eur = (capex_spez * zuwachs_kw) / 1_000_000.0
+        opex_gesamt_mio_eur = (
+            (RESERVEKRAFTWERKE_PARAMS["opex_fix_eur_kw_a"] + opex_var_gesamt_eur_kwh * vlh) *leistung_kw) / 1_000_000.0
+
+        # LCOE [ct/kWh]
+        nenner = vlh * ef
+        lcoe_ct_kwh = (
+            (
+                (capex_spez 
+                 + RESERVEKRAFTWERKE_PARAMS["opex_fix_eur_kw_a"] * af
+                 + opex_var_gesamt_eur_kwh * vlh * ef) / nenner) * 100.0 #Umrechnung auf ct
+            if nenner > 0 else float("nan")
+        )
+
+        rows.append({
+            "Jahr": jahr,
+            "Reservekraftwerk Leistung [GW]": round(leistung_gw, 2),
+            "Reservekraftwerk Erzeugung [TWh]": round(erzeugung_mwh / 1_000_000.0, 2),
+            "Volllaststunden [h/a]": round(vlh, 1),
+            "CAPEX spez. [EUR/kW]": round(capex_spez, 2),
+            "CAPEX gesamt [Mio. EUR]": round(capex_gesamt_mio_eur, 2),
+            "OPEX gesamt/a [Mio. EUR]": round(opex_gesamt_mio_eur, 2),
+            "LCOE [ct/kWh]": round(lcoe_ct_kwh, 2),
+        })
+        leistung_vorjahr_gw=leistung_gw
     return pd.DataFrame(rows)
    
