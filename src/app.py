@@ -1132,12 +1132,12 @@ elif(auswahl_nav=="Simulationsdiagramme"):
         st.divider()
 
 
-    if "df_abregelung" in st.session_state:
-        st.subheader("Abregelung/Export pro simuliertes Jahr")
-        fig_abregelung= plot_abregelung_jahre(
-            st.session_state["df_abregelung"],
-            st.session_state["ziel_jahr"])
-        st.plotly_chart(fig_abregelung, width='stretch')
+        if "df_abregelung" in st.session_state:
+            st.subheader("Abregelung/Export pro simuliertes Jahr")
+            fig_abregelung= plot_abregelung_jahre(
+                st.session_state["df_abregelung"],
+                st.session_state["ziel_jahr"])
+            st.plotly_chart(fig_abregelung, width='stretch')
 
 
 
