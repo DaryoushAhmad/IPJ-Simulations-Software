@@ -18,7 +18,7 @@
 #imports
 import streamlit as st
 import pandas as pd
-import gc#garbage collector zum reinigen des RAM speichers
+#import gc#garbage collector zum reinigen des RAM speichers
 
 from DataFunktionen import setUpGesamtcsv, setUpJahresStatistikcsv
 from Simulation import simuliere_ee, berechne_kennzahlen
