@@ -747,6 +747,52 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
 elif(auswahl_nav=="Simulationsdiagramme"):
     st.header("Simulationsergebnisse")
 
+    if "df_simulationen" in st.session_state:
+            df_simulationen_dict = st.session_state["df_simulationen"]
+            verfuegbare_jahre = sorted(df_simulationen_dict.keys())
+
+            ausgewaehltes_jahr = st.selectbox(
+                "Simuliertes Jahr für Diagramme wählen",
+                options=verfuegbare_jahre,
+                index=len(verfuegbare_jahre) - 1,
+                key="jahr_diagramme",
+            )
+            df_simulationen = df_simulationen_dict[ausgewaehltes_jahr]
+
+            # --- KPI-Karten direkt nach oben gesetzt ---
+            st.subheader("Systembilanz")
+            gesamt_verbrauch_twh = df_simulationen["Verbrauch [MWh]"].sum() / 1_000_000
+            ungedeckt_twh = df_simulationen["Ungedeckte Last [MWh]"].sum() / 1_000_000
+            deckungsgrad_gesamt = (
+                (1 - ungedeckt_twh / gesamt_verbrauch_twh) * 100
+                if gesamt_verbrauch_twh > 0.0
+                else 0.0
+            )
+            ee_erzeugung_twh = (
+                df_simulationen["PV [MWh]"]
+                + df_simulationen["Wind Onshore [MWh]"]
+                + df_simulationen["Wind Offshore [MWh]"]
+                + df_simulationen["Biomasse [MWh]"]
+                + df_simulationen["Wasserkraft [MWh]"]
+            ).sum() / 1_000_000
+            deckungsgrad_ohne_speicher = (
+                (ee_erzeugung_twh / gesamt_verbrauch_twh) * 100
+                if gesamt_verbrauch_twh > 0.0
+                else 0.0
+            )
+            reserve_twh = df_simulationen["Reservekraftwerke [MWh]"].sum() / 1_000_000
+            co2_mio_t = df_simulationen["CO2 Emissionen [t]"].sum() / 1_000_000
+            abregelung_twh = df_simulationen["Abregelung [MWh]"].sum() / 1_000_000
+
+            kpi1, kpi2, kpi3, kpi4, kpi5, kpi6 = st.columns(6)
+            kpi1.metric("EE-Anteil Erzeugung", f"{deckungsgrad_ohne_speicher:.2f} %")
+            kpi2.metric("Deckungsgrad Stromverbrauch", f"{deckungsgrad_gesamt:.2f} %")
+            kpi3.metric("Ungedeckter Stromverbrauch", f"{ungedeckt_twh:.2f} TWh")
+            kpi4.metric("Reservekraftwerk Gas", f"{reserve_twh:.2f} TWh")
+            kpi5.metric("CO2-Emissionen Reservekraftwerke (Betrieb)", f"{co2_mio_t:.2f} Mio. t")
+            kpi6.metric("Abregelung / Export", f"{abregelung_twh:.2f} TWh")
+            st.divider()
+
 #-----------------Kostenberechnung (Marios)-------------------------------
     with st.expander("Gesamte Kostentabelle für die Simulationsjahre"):
         if "df_pv_kosten" in st.session_state:
@@ -1018,7 +1064,7 @@ elif(auswahl_nav=="Simulationsdiagramme"):
             "Simuliertes Jahr für Diagramme wählen",
             options=verfuegbare_jahre,
             index=len(verfuegbare_jahre) - 1,
-            key="jahr_diagramme",
+            key="jahr_diagramme_unten",
         )
         df_simulationen=df_simulationen[ausgewaehltes_jahr]
 
@@ -1107,32 +1153,7 @@ elif(auswahl_nav=="Simulationsdiagramme"):
 
 
         # ==================== Speicher, Reserve & Systembilanz ====================
-        st.subheader(f"Systembilanz inkl. Speicher & Reserve ({ausgewaehltes_jahr})")
-
-        gesamt_verbrauch_twh = df_simulationen["Verbrauch [MWh]"].sum() / 1_000_000
-        ungedeckt_twh = df_simulationen["Ungedeckte Last [MWh]"].sum() / 1_000_000
-        deckungsgrad_gesamt = (1 - ungedeckt_twh / gesamt_verbrauch_twh) * 100
-        ee_erzeugung_twh=(
-            df_simulationen["PV [MWh]"]+ 
-            df_simulationen["Wind Onshore [MWh]"]+
-            df_simulationen["Wind Offshore [MWh]"]+
-            df_simulationen["Biomasse [MWh]"]+
-            df_simulationen["Wasserkraft [MWh]"]
-        ).sum()/1_000_000
-        deckungsgrad_ohne_speicher=((ee_erzeugung_twh/gesamt_verbrauch_twh)*100
-        if gesamt_verbrauch_twh > 0.0
-        else 0.0)
-        reserve_twh = df_simulationen["Reservekraftwerke [MWh]"].sum() / 1_000_000
-        co2_mio_t = df_simulationen["CO2 Emissionen [t]"].sum() / 1_000_000
-        abregelung_twh = df_simulationen["Abregelung [MWh]"].sum() / 1_000_000
-
-        kpi1, kpi2, kpi3, kpi4, kpi5, kpi6 = st.columns(6)
-        kpi1.metric("EE-Anteil Erzeugung", f"{deckungsgrad_ohne_speicher:.2f} %")
-        kpi2.metric("Deckungsgrad Stromverbrauch", f"{deckungsgrad_gesamt:.2f} %")
-        kpi3.metric("Ungedeckter Stromverbrauch", f"{ungedeckt_twh:.2f} TWh")
-        kpi4.metric("Reservekraftwerk Gas", f"{reserve_twh:.2f} TWh")
-        kpi5.metric("CO2-Emissionen Reservekraftwerke (Betrieb)", f"{co2_mio_t:.2f} Mio. t")
-        kpi6.metric("Abregelung / Export", f"{abregelung_twh:.2f} TWh")
+        st.subheader(f"Speicher & Reserve ({ausgewaehltes_jahr})")
 
         col_sp1, col_sp2 = st.columns(2)
         with col_sp1:
