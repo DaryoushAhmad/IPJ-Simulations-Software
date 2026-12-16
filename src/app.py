@@ -155,73 +155,135 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
         #---------- box erzeugung ----------
         with st.container(border=True):
             st.subheader("Erzeugung")
-            col_links, col_mitte=st.columns(2)
+            col_links, col_rechts = st.columns(2)
             
             with col_links:
-                leistung_pv=st.number_input(
+                leistung_pv = st.number_input(
                     "Photovoltaik-Leistung [GW]",
                     min_value=0.0,
-                    value=147.0,
+                    value=396.25,
                     step=10.0
                 )
 
-                leistung_onshore=st.number_input(
+                leistung_onshore = st.number_input(
                     "Wind-Onshore-Leistung [GW]",
                     min_value=0.0,
-                    value=80.0,
+                    value=169.5,
                     step=10.0
                 )
 
-                leistung_offshore=st.number_input(
+                leistung_offshore = st.number_input(
                     "Wind-Offshore-Leistung [GW]",
                     min_value=0.0,
-                    value=20.0,
+                    value=64.3,
                     step=10.0
                 )
 
-            with col_mitte:
-                leistung_biomasse=st.number_input(
+            with col_rechts:
+                leistung_biomasse = st.number_input(
                     "Biomasse-Leistung [GW]",
                     min_value=0.0,
-                    value=7.0,
+                    value=2.0,
                     step=1.0
                 )
 
-                #nachträglich einfügen wenn ich den wert habe
-                leistung_wasserkraft=st.number_input(
+                leistung_wasserkraft = st.number_input(
                     "Wasserkraft-Leistung [GW]",
                     min_value=0.0,
-                    value=1.0,
+                    value=6.0,
                     step=1.0
                 )
                 
-                zielJahr=st.number_input(
+                zielJahr = st.number_input(
                     "Zieljahr der Simulation",
                     min_value=2027,
                     max_value=2050,
-                    value=2035,
+                    value=2045,
                     step=1,                    
                 )
             
         #---------- box verbrauch ----------
         with st.container(border=True):
             st.subheader("Verbrauch")
-            col_links, col_mitte=st.columns(2)
+            col_links, col_rechts = st.columns(2)
         
             with col_links:
-                verbrauchsReferenzJahr=st.selectbox(
-                                "Referenz Jahr Verbrauch",
-                                options=["2020","2021","2022","2023","2024","2025",],
-                                index=5,
-                            )
+                verbrauchsReferenzJahr = st.selectbox(
+                    "Referenz Jahr Verbrauch",
+                    options=["2020", "2021", "2022", "2023", "2024", "2025"],
+                    index=5,
+                )
+
+                st.markdown("**Wärmepumpen**")
+                wpBestandZiel = st.number_input(
+                    "WP-Bestand im Zieljahr [Stück]",
+                    min_value=0,
+                    value=11_250_000,
+                    step=100_000,
+                )
+                wpVerbrauch_kWh = st.number_input(
+                    "Stromverbrauch je WP [kWh/Jahr]",
+                    min_value=0.0,
+                    value=3000.0,
+                    step=100.0,
+                )
             
-            with col_mitte:
-                gesamtVerbrauchIn_TWh=st.number_input(
-                                "Gesamtverbrauch in [TWh]",
-                                min_value=0.1,
-                                value=530.0,
-                                step=10.0
-                            )
+            with col_rechts:
+                gesamtVerbrauchIn_TWh = st.number_input(
+                    "Gesamtverbrauch in [TWh]",
+                    min_value=0.1,
+                    value=1000.0,
+                    step=10.0
+                )
+
+                st.markdown("**Elektromobilität (BEV-Pkw)**")
+                emBestandZiel = st.number_input(
+                    "E-Auto-Bestand im Zieljahr [Stück]",
+                    min_value=0,
+                    value=28_900_000,
+                    step=500_000,
+                )
+                emVerbrauch_kWh = st.number_input(
+                    "Stromverbrauch je E-Auto [kWh/Jahr]",
+                    min_value=0.0,
+                    value=1750.0,
+                    step=100.0,
+                )
+
+            st.markdown("**Gewichtung Ladeprofile Elektromobilität [%]**")
+            col_links, col_rechts = st.columns(2)
+
+            with col_links:
+                gewichtImmediate = st.number_input(
+                    "Immediate (Sofortladen) [%]",
+                    min_value=0.0,
+                    max_value=100.0,
+                    value=25.0,
+                    step=5.0,
+                )
+                gewichtHome = st.number_input(
+                    "Home (Zuhause) [%]",
+                    min_value=0.0,
+                    max_value=100.0,
+                    value=25.0,
+                    step=5.0,
+                )
+
+            with col_rechts:
+                gewichtBalanced = st.number_input(
+                    "Balanced (Ausgeglichen) [%]",
+                    min_value=0.0,
+                    max_value=100.0,
+                    value=25.0,
+                    step=5.0,
+                )
+                gewichtNight = st.number_input(
+                    "Night (Nachtladen) [%]",
+                    min_value=0.0,
+                    max_value=100.0,
+                    value=25.0,
+                    step=5.0,
+                )
                 
                 
  # ---------- box speicher ----------
@@ -288,7 +350,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                         "Startfüllstand Kurzzeitspeicher 2027 [%]",
                         min_value=0.0,
                         max_value=100.0,
-                        value=0.01,
+                        value=0.0,
                         step=5.0,
                     )
                     
@@ -1099,28 +1161,7 @@ elif(auswahl_nav=="Simulationsdiagramme"):
         
         
         
-        
-    # #---------- gewerbe ----------
-    # st.write("Gewerbe")
-    
-    # szenario_lastprofil_gewerbe_basis=st.text_input(
-    #             "Lastprofil für Gewerbe_Basis", value=""
-    #         )
-    
-    
-    # #2 spalten erstellen für verbrauch gewerbe 2030 und 2045
-    # col_links, col_rechts=st.columns(2)
-    # with col_links:
-    #     szenario_eingabe_verbrauch_gewerbe_2030=st.number_input(
-    #         "Verbrauch Gewerbe[TWh] 2030", value=140
-    #     )
-        
-    # with col_rechts:
-    #     szenario_eingabe_verbrauch_gewerbe_2045=st.number_input(
-    #         "Verbrauch Gewerbe[TWh] 2045", value=130
-    #     )
-
-
+ 
 
 
 
