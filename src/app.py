@@ -401,7 +401,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                 #-----------------------
                 
 
-    #Kostenanalyse Schieberegler
+    #----Kostenanalyse Schieberegler--------------------
         with st.container(border=True):
             st.subheader("Kostenszenarien")
 
@@ -472,7 +472,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
             )
 
             with col8:
-                st.markdown("Reservekraftwerke (Gas- und Dampfturbine)")
+                st.markdown("Reservekraftwerke (Gas)")
                 variante_reservekraftwerk= st.select_slider(
                 "Kostenszenario wählen:",
                 options=["niedrig", "hoch"],
@@ -483,7 +483,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
         simulation_starten = st.form_submit_button(
                     "Simulation starten"
                 )
-#---------- simulation starten ----------
+#---------- simulation starten -------------------
     if simulation_starten:
             #wenn gedrückt, dann simuliere mit eingegebenen Leistungen in GW
             with st.spinner(f"Simuliere Jahre 2027 bis {zielJahr}..."):
@@ -515,6 +515,8 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     start_kurz_prozent=start_kurz_prozent,
                     start_lang_prozent=start_lang_prozent,
                 )
+
+#-------------Kostenberechnung basteln mit Werten + Szenario auswahl + Speichern in Zwischenspeicher-----
 
                 df_pv_kosten = berechne_pv_kosten_aus_simulation(
                      ergebnis_dict=ergebnis_dict,
@@ -908,19 +910,18 @@ elif(auswahl_nav=="Simulationsdiagramme"):
 
         if zieljahr_kosten_zeilen:
             df_kosten_zieljahr= pd.DataFrame(zieljahr_kosten_zeilen)
-            st.subheader(f"Kostenübersicht für das Simulationsjahr ({ziel_jahr_anzeige})")
-            st.dataframe(
-                df_kosten_zieljahr,
-                width="stretch",
-                hide_index=True,
-                column_config={
-                    "Technologie": st.column_config.TextColumn("Technologie"),
-                    "CAPEX spez. [EUR/kW]": st.column_config.NumberColumn("CAPEX spez. [EUR/kW]", format="%.2f"),
-                    "CAPEX gesamt [Mio. EUR]": st.column_config.NumberColumn("CAPEX gesamt [Mio. EUR]", format="%.2f"),
-                    "OPEX gesamt/a [Mio. EUR]": st.column_config.NumberColumn("OPEX gesamt/a [Mio. EUR]", format="%.2f"),
-                    "LCOE [ct/kWh]": st.column_config.NumberColumn("LCOE [ct/kWh]", format="%.2f"),
-                },
+            summenzeile= pd.DataFrame([{
+                "Technologie":"Summe",
+                "Kostenszenario": "-",
+                "CAPEX spez. [EUR/kW]": float("nan"),
+                "CAPEX gesamt [Mio. EUR]": df_kosten_zieljahr["CAPEX gesamt [Mio. EUR]"].sum(),
+                "OPEX gesamt/a [Mio. EUR]": df_kosten_zieljahr["OPEX gesamt/a [Mio. EUR]"].sum(),
+                "LCOE [ct/kWh]": float("nan"),
+                }]
             )
+
+            df_kosten_mit_summe=pd.concat([df_kosten_zieljahr,summenzeile], ignore_index=True)
+            st.dataframe(df_kosten_mit_summe, width="stretch",hide_index=True)
     #--------------Installierte Leistung (Marios)-------------------------
     #sofern zwischengespeicherte Daten vorliegen:
     if "df_leistungen" in st.session_state:
@@ -1066,16 +1067,27 @@ elif(auswahl_nav=="Simulationsdiagramme"):
         gesamt_verbrauch_twh = df_simulationen["Verbrauch [MWh]"].sum() / 1_000_000
         ungedeckt_twh = df_simulationen["Ungedeckte Last [MWh]"].sum() / 1_000_000
         deckungsgrad_gesamt = (1 - ungedeckt_twh / gesamt_verbrauch_twh) * 100
+        ee_erzeugung_twh=(
+            df_simulationen["PV [MWh]"]+ 
+            df_simulationen["Wind Onshore [MWh]"]+
+            df_simulationen["Wind Offshore [MWh]"]+
+            df_simulationen["Biomasse [MWh]"]+
+            df_simulationen["Wasserkraft [MWh]"]
+        ).sum()/1_000_000
+        deckungsgrad_ohne_speicher=((ee_erzeugung_twh/gesamt_verbrauch_twh)*100
+        if gesamt_verbrauch_twh > 0.0
+        else 0.0)
         reserve_twh = df_simulationen["Reservekraftwerke [MWh]"].sum() / 1_000_000
         co2_mio_t = df_simulationen["CO2 Emissionen [t]"].sum() / 1_000_000
         abregelung_twh = df_simulationen["Abregelung [MWh]"].sum() / 1_000_000
 
-        kpi1, kpi2, kpi3, kpi4, kpi5 = st.columns(5)
-        kpi1.metric("Gesamt-Deckungsgrad", f"{deckungsgrad_gesamt:.2f} %")
-        kpi2.metric("Ungedeckte Last", f"{ungedeckt_twh:.2f} TWh")
-        kpi3.metric("Reservekraftwerke", f"{reserve_twh:.2f} TWh")
-        kpi4.metric("CO₂-Emissionen", f"{co2_mio_t:.2f} Mio. t")
-        kpi5.metric("Abregelung / Export", f"{abregelung_twh:.2f} TWh")
+        kpi1, kpi2, kpi3, kpi4, kpi5, kpi6 = st.columns(6)
+        kpi1.metric("EE-Deckungsgrad", f"{deckungsgrad_ohne_speicher:.2f} %")
+        kpi2.metric("Deckungsgrad Gesamt", f"{deckungsgrad_gesamt:.2f} %")
+        kpi3.metric("Ungedeckte Last", f"{ungedeckt_twh:.2f} TWh")
+        kpi4.metric("Reservekraftwerke", f"{reserve_twh:.2f} TWh")
+        kpi5.metric("CO₂-Emissionen", f"{co2_mio_t:.2f} Mio. t")
+        kpi6.metric("Abregelung / Export", f"{abregelung_twh:.2f} TWh")
 
         col_sp1, col_sp2 = st.columns(2)
         with col_sp1:
