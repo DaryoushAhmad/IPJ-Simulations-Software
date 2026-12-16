@@ -1118,11 +1118,11 @@ elif(auswahl_nav=="Simulationsdiagramme"):
         abregelung_twh = df_simulationen["Abregelung [MWh]"].sum() / 1_000_000
 
         kpi1, kpi2, kpi3, kpi4, kpi5, kpi6 = st.columns(6)
-        kpi1.metric("EE-Deckungsgrad", f"{deckungsgrad_ohne_speicher:.2f} %")
-        kpi2.metric("Deckungsgrad Gesamt", f"{deckungsgrad_gesamt:.2f} %")
-        kpi3.metric("Ungedeckte Last", f"{ungedeckt_twh:.2f} TWh")
-        kpi4.metric("Reservekraftwerke", f"{reserve_twh:.2f} TWh")
-        kpi5.metric("CO₂-Emissionen", f"{co2_mio_t:.2f} Mio. t")
+        kpi1.metric("EE-Anteil Erzeugung", f"{deckungsgrad_ohne_speicher:.2f} %")
+        kpi2.metric("Deckungsgrad Stromverbrauch", f"{deckungsgrad_gesamt:.2f} %")
+        kpi3.metric("Ungedeckter Stromverbrauch", f"{ungedeckt_twh:.2f} TWh")
+        kpi4.metric("Reservekraftwerk Gas", f"{reserve_twh:.2f} TWh")
+        kpi5.metric("CO2-Emissionen Reservekraftwerke (Betrieb)", f"{co2_mio_t:.2f} Mio. t")
         kpi6.metric("Abregelung / Export", f"{abregelung_twh:.2f} TWh")
 
         col_sp1, col_sp2 = st.columns(2)
