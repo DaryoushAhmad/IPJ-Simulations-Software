@@ -253,6 +253,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
             st.markdown("**Gewichtung Ladeprofile Elektromobilität [%]**")
             col_links, col_rechts = st.columns(2)
 
+            #ladeprofile
             with col_links:
                 gewichtImmediate = st.number_input(
                     "Immediate (Sofortladen) [%]",
@@ -286,7 +287,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                 )
                 
                 
- # ---------- box speicher ----------
+ # ---------- box speicher und reserve ----------
         with st.container(border=True):
             st.subheader("Speicher & Reserve")
             col_links, col_mitte = st.columns(2)
@@ -307,7 +308,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                 )
 
             with col_mitte:
-                st.markdown("**Langzeitspeicher (H₂) & Reservekraftwerke**")
+                st.markdown("**Langzeitspeicher (H2) & Reservekraftwerke**")
                 speicher_lang_kapazitaet_twh = st.number_input(
                     "Kapazität Langzeitspeicher [TWh]",
                     min_value=0.0,
@@ -483,8 +484,14 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
         simulation_starten = st.form_submit_button(
                     "Simulation starten"
                 )
-#---------- simulation starten -------------------
+        
+        
+        
+        
+        
+#---------- simulation starten -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
     if simulation_starten:
+        try:
             #wenn gedrückt, dann simuliere mit eingegebenen Leistungen in GW
             with st.spinner(f"Simuliere Jahre 2027 bis {zielJahr}..."):
                 ergebnis_dict = simuliere_ee(
@@ -495,7 +502,15 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     leistung_wasserkraft=leistung_wasserkraft,
                     verbrauchsReferenzJahr=verbrauchsReferenzJahr,
                     gesamtVerbrauchIn_TWh=gesamtVerbrauchIn_TWh,
-                    zielJahr=zielJahr
+                    zielJahr=zielJahr,
+                    wpBestandZiel=wpBestandZiel,
+                    wpVerbrauch_kWh=wpVerbrauch_kWh,
+                    emBestandZiel=emBestandZiel,
+                    emVerbrauch_kWh=emVerbrauch_kWh,
+                    gewichtImmediate=gewichtImmediate,
+                    gewichtBalanced=gewichtBalanced,
+                    gewichtHome=gewichtHome,
+                    gewichtNight=gewichtNight,
                 )
                 
                 ergebnis_dict = simuliere_speicher_zeitraum(
@@ -568,7 +583,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                 df_reservekraftwerk_kosten= berechne_reservekraftwerk_kosten_aus_simulation(
                     ergebnis_dict=ergebnis_dict,
                     variante=variante_reservekraftwerk,
-                    ziel_entladen_gw=speicher_kurz_leistung_gw,
+                    ziel_entladen_gw=reserve_leistung_gw,
                     eta_reserve_prozent=n_reserve, #Für Studienpfad hier None
                 )
                 st.session_state["df_reservekraftwerk_kosten"]=df_reservekraftwerk_kosten
@@ -667,6 +682,9 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
 
 
             st.dataframe(df_ziel.head(100), width='stretch')
+        
+        except ValueError as e:
+            st.error(f"Ungültige Eingabe: {e}")
 
   
         
