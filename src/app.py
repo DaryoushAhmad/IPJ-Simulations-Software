@@ -156,7 +156,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
         
         #---------- box erzeugung ----------
         with st.container(border=True):
-            st.subheader("Erzeugung")
+            st.subheader("Erzeugung (im Zieljahr)")
             col_links, col_rechts = st.columns(2)
             
             with col_links:
@@ -221,7 +221,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
             
         #---------- box verbrauch ----------
         with st.container(border=True):
-            st.subheader("Verbrauch")
+            st.subheader("Verbrauch (im Zieljahr)")
             col_links, col_rechts = st.columns(2)
         
             with col_links:
