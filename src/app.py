@@ -306,7 +306,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                 
  # ---------- box speicher und reserve ----------
         with st.container(border=True):
-            st.subheader("Speicher & Reservev im Zieljahr")
+            st.subheader("Speicher & Reserve im Zieljahr")
             col_links, col_mitte = st.columns(2)
 
             with col_links:
