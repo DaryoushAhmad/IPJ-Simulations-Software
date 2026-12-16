@@ -23,6 +23,7 @@ def simuliere_ee(
     gewichtBalanced,
     gewichtHome,
     gewichtNight,
+    seed=None,
 ):
     """Simuliert MWh je Viertelstunde aus installierten Leistungen in GW."""
     # Profilwerte in Prozent: / 100 * 1000 MW/GW * 0.25 h = Faktor 2.5.
@@ -195,7 +196,7 @@ def simuliere_ee(
             dfSimulation,
             installierteLeistungWindPV,
             maxAenderung=1.0,
-            seed=None
+            seed=seed
         )
 
         dfSimulation = simuliereHellbriesen(
@@ -204,7 +205,7 @@ def simuliere_ee(
             leistung_onshore,
             leistung_offshore,
             maxAenderung = 1.0,
-            seed=None
+            seed=seed
         )
         
         # Summe nach der Hellbriesen-Anpassung erneut berechnen.

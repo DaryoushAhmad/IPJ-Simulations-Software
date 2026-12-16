@@ -201,6 +201,21 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     value=2045,
                     step=1,                    
                 )
+                
+            #startwerte für dary  
+            SEED_OPTIONEN = {
+                "Mittel – Seed 145 (Ø Wetterjahr)": 145,
+                "Schlecht – Seed 2767 (viele Dunkelflauten)": 2767,
+                "Gut – Seed 1734 (wenige Dunkelflauten, viele Hellbriesen)": 1734,
+                "Zufällig (jeder Lauf neu)": None,
+            }
+
+            seed_auswahl = st.selectbox(
+                "Wetter-Seed (Dunkelflauten & Hellbriesen)",
+                options=list(SEED_OPTIONEN.keys()),
+                index=0,
+            )
+            ausgewaehlter_seed = SEED_OPTIONEN[seed_auswahl]
             
         #---------- box verbrauch ----------
         with st.container(border=True):
