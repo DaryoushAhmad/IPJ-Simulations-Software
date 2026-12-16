@@ -198,34 +198,52 @@ def simuliere_speicher_jahr(
     df["Restlast ohne Speicher [GW]"] = df["Restlast [GW]"]
 
 
-    #darys spalten aktualisieren und überschreiben
-    #gesamte strombereitstellung im netz EE + ausspeisung von batterie + ausspeisung H2 + reserve
-    df["EE_Erzeugung [MWh]"] = (
-        df["EE_Erzeugung [MWh]"].to_numpy()
-        + entladen_kurz
-        + entladen_lang
-        + reserve
-    )
+    # #darys spalten aktualisieren und überschreiben
+    # #gesamte strombereitstellung im netz EE + ausspeisung von batterie + ausspeisung H2 + reserve
+    # df["EE_Erzeugung [MWh]"] = (
+    #     df["EE_Erzeugung [MWh]"].to_numpy()
+    #     + entladen_kurz
+    #     + entladen_lang
+    #     + reserve
+    # )
 
-    #verbleibender überschuss, was nicht mehr in speicher passt -> abregelung/export)
+    # #verbleibender überschuss, was nicht mehr in speicher passt -> abregelung/export)
+    # df["Ueberschuss [MWh]"] = abregelung_oder_export
+
+    # #verbleibende fehlmenge, was selbst speicher und reserve nicht decken konnten
+    # df["Fehlmenge [MWh]"] = ungedeckt
+
+    # #neue bilanz (positiv = überschuss, negativ = versorgungslücke)
+    # df["Bilanz [MWh]"] = abregelung_oder_export - ungedeckt
+
+    # #tatsächlich gedeckter verbrauch im netz
+    # df["Direkt genutzt [MWh]"] = df["Verbrauch [MWh]"] - ungedeckt
+
+    # #prozentuale werte neu berechnen
+    # df["Erzeugung / Verbrauch [%]"] = df["EE_Erzeugung [MWh]"] / df["Verbrauch [MWh]"] * 100
+    # df["Direkte Deckung [%]"] = df["Direkt genutzt [MWh]"] / df["Verbrauch [MWh]"] * 100
+
+    # #verbleibende restlast nach speichern (muss durch reserve gedeckt werden bzw bleibt ungedeckt)
+    # df["Restlast [GW]"] = (reserve + ungedeckt) / 250
+
+
+
+    # verbleibender überschuss, was nicht mehr in speicher passt -> abregelung/export
     df["Ueberschuss [MWh]"] = abregelung_oder_export
 
-    #verbleibende fehlmenge, was selbst speicher und reserve nicht decken konnten
+    # verbleibende fehlmenge, was selbst speicher und reserve nicht decken konnten
     df["Fehlmenge [MWh]"] = ungedeckt
 
-    #neue bilanz (positiv = überschuss, negativ = versorgungslücke)
+    # neue bilanz (positiv = überschuss, negativ = versorgungslücke)
     df["Bilanz [MWh]"] = abregelung_oder_export - ungedeckt
 
-    #tatsächlich gedeckter verbrauch im netz
-    df["Direkt genutzt [MWh]"] = df["Verbrauch [MWh]"] - ungedeckt
+    # Gesamtdeckung inkl. Speicher & Reserve als eigene Spalte
+    df["Gesamtdeckung [%]"] = (
+        (df["Verbrauch [MWh]"] - ungedeckt) / df["Verbrauch [MWh]"] * 100
+    )
 
-    #prozentuale werte neu berechnen
-    df["Erzeugung / Verbrauch [%]"] = df["EE_Erzeugung [MWh]"] / df["Verbrauch [MWh]"] * 100
-    df["Direkte Deckung [%]"] = df["Direkt genutzt [MWh]"] / df["Verbrauch [MWh]"] * 100
-
-    #verbleibende restlast nach speichern (muss durch reserve gedeckt werden bzw bleibt ungedeckt)
+    # verbleibende restlast nach speichern (muss durch reserve gedeckt werden bzw bleibt ungedeckt)
     df["Restlast [GW]"] = (reserve + ungedeckt) / 250
-
 
 
     return df

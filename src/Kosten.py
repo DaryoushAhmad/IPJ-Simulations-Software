@@ -799,7 +799,7 @@ ergebnis_dict: dict,
     rows = []
 
     for jahr, df_jahr in sortierte_jahre:
-        if "Batteriespeicher [GW]" in df_jahr.columns:
+        if "Reservekraftwerk [GW]" in df_jahr.columns:
             leistung_gw = float(df_jahr["Reservekraftwerk [GW]"].iloc[0]) 
         elif ziel_entladen_gw is not None:
             faktor= min(1.0, max(0.0,(jahr-start_jahr) / gesamt_schritte))
