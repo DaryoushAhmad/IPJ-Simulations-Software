@@ -18,6 +18,7 @@
 #imports
 import streamlit as st
 import pandas as pd
+import gc#garbage collector zum reinigen des RAM speichers
 
 from DataFunktionen import setUpGesamtcsv, setUpJahresStatistikcsv
 from Simulation import simuliere_ee, berechne_kennzahlen
@@ -61,9 +62,7 @@ st.set_page_config("Simulationssoftware","⚡" , "wide")
 #titel
 st.sidebar.title("Energiesystem-Simulator")
 
-#daten laden und und zuweisen
-dfGesamt=setUpGesamtcsv()
-dfJahres=setUpJahresStatistikcsv()
+
 
 
 
@@ -76,7 +75,7 @@ if(auswahl_nav=="Dashboard"):
     st.title("Dashboard")
     st.write("Willkommen zu deinem Dashboard")
     
-    dfGesamt = setUpGesamtcsv()
+    dfGesamt = setUpGesamtcsv() #daten laden
     
     #werte berechnen min, max, mittelwert aus daten in prozent
     mittel_ee=dfGesamt["EE_Anteil"].mean()
@@ -108,7 +107,7 @@ if(auswahl_nav=="Dashboard"):
 #---------- tab2 ----------
 elif(auswahl_nav=="Zeitreihen-Analyse"):
     
-    dfGesamt = setUpGesamtcsv()
+    dfGesamt = setUpGesamtcsv() #daten laden
     
     #min und max werte für aus spalte bestimmen und in Datumsobjekte umwandeln
     min_datum=dfGesamt["Datum von"].dt.date.min()
