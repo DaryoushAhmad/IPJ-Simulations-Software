@@ -728,10 +728,19 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
             
             
             
+            
+            
+            
+            
+            
+            
+            
+            
+            
 
 
 
-#--------Tab 4 Diagramme--------
+#--------Tab 4 Diagramme-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 #Marios, Kai, Dary
 #bearbeitet von kai, st.titel=... gibts nicht! Nutze lieber st.suberheader("text")
 
