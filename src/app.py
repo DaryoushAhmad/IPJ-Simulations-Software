@@ -8,7 +8,7 @@
 
 # anforderungen -übersichtlichtkeit für schnelle einblicke
 #               -fachliche tiefe
-#               -interaktive flüssige simulationen
+#               -interaktive flüssige simulationen,
 
 
 #todo:pathlib? sodass pfasd immer gleich
