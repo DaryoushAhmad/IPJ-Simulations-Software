@@ -100,7 +100,7 @@ def berechne_pv_kosten_aus_simulation(
         zubau_gw= max(0.0,leistung_gw-leistung_vorjahr_gw)
         zubau_kw=zubau_gw*1_000_000.0
         leistung_kw = leistung_gw * 1_000_000.0
-        capex_gesamt_mio_eur = (capex_spez * zubau_kw) / 1_000_000.0
+        capex_gesamt_mio_eur = (capex_spez * leistung_kw) / 1_000_000.0
         opex_gesamt_mio_eur = (PV_PARAMS["opex_fix_eur_kw_a"] * leistung_kw) / 1_000_000.0
 
         # LCOE [ct/kWh]
@@ -194,7 +194,7 @@ def berechne_woffshore_kosten_aus_simulation(
         zubau_gw= max(0.0,leistung_gw-leistung_vorjahr_gw)
         zubau_kw=zubau_gw*1_000_000.0
         leistung_kw = leistung_gw * 1_000_000.0
-        capex_gesamt_mio_eur = (capex_spez * zubau_kw) / 1_000_000.0
+        capex_gesamt_mio_eur = (capex_spez * leistung_kw) / 1_000_000.0
         opex_gesamt_mio_eur = ((WOFFSHORE_PARAMS["opex_fix_eur_kw_a"]+WOFFSHORE_PARAMS["opex_var_eur_kwh"] * vlh) * leistung_kw) / 1_000_000.0
 
         # LCOE [ct/kWh]
@@ -287,7 +287,7 @@ def berechne_wonshore_kosten_aus_simulation(
         zubau_gw= max(0.0,leistung_gw-leistung_vorjahr_gw)
         zubau_kw=zubau_gw*1_000_000.0
         leistung_kw = leistung_gw * 1_000_000.0
-        capex_gesamt_mio_eur = (capex_spez * zubau_kw) / 1_000_000.0
+        capex_gesamt_mio_eur = (capex_spez * leistung_kw) / 1_000_000.0
         opex_gesamt_mio_eur = ((WONSHORE_PARAMS["opex_fix_eur_kw_a"]+WONSHORE_PARAMS["opex_var_eur_kwh"] * vlh) * leistung_kw) / 1_000_000.0
 
         # LCOE [ct/kWh]
@@ -397,7 +397,7 @@ ergebnis_dict: dict,
         zubau_gw= max(0.0,leistung_gw-leistung_vorjahr_gw)
         zubau_kw=zubau_gw*1_000_000.0
         leistung_kw = leistung_gw * 1_000_000.0
-        capex_gesamt_mio_eur = (capex_spez * zubau_kw) / 1_000_000.0
+        capex_gesamt_mio_eur = (capex_spez * leistung_kw) / 1_000_000.0
         opex_gesamt_mio_eur = ((BIOMASSE_PARAMS["opex_fix_eur_kw_a"][variante]+opex_var_gesamt_eur_kwh*vlh) * leistung_kw) / 1_000_000.0
 
         # LCOE [ct/kWh]
@@ -488,7 +488,7 @@ ergebnis_dict: dict,
         zubau_gw= max(0.0,leistung_gw-leistung_vorjahr_gw)
         zubau_kw=zubau_gw*1_000_000.0
         leistung_kw = leistung_gw * 1_000_000.0
-        capex_gesamt_mio_eur = (capex_spez * zubau_kw) / 1_000_000.0 #GesamtCAPEX  nun NUR auf die im Jahr installierte Leistung
+        capex_gesamt_mio_eur = (capex_spez * leistung_kw) / 1_000_000.0 #GesamtCAPEX  nun NUR auf die im Jahr installierte Leistung
         #OPEX auf die Gesamte installationsleistung
         opex_gesamt_mio_eur = ((WASSERKRAFT_PARAMS["opex_fix_eur_kw_a"][variante]+WASSERKRAFT_PARAMS["opex_var_eur_kwh"]) * leistung_kw) / 1_000_000.0
 
@@ -594,7 +594,7 @@ ergebnis_dict: dict,
         zuwachs_gw=max(0.0,leistung_gw-leistung_vorjahr_gw)
         zuwachs_kw=zuwachs_gw*1_000_000
         leistung_kw = leistung_gw * 1_000_000.0
-        capex_gesamt_mio_eur = (capex_spez * zuwachs_kw) / 1_000_000.0
+        capex_gesamt_mio_eur = (capex_spez * leistung_kw) / 1_000_000.0
         opex_gesamt_mio_eur = (
             (BATTERIESPEICHER_PARAMS["opex_fix_eur_kw_a"][variante] + opex_var_gesamt_eur_kwh * vlh) *leistung_kw) / 1_000_000.0
 
@@ -720,7 +720,7 @@ ergebnis_dict: dict,
         zuwachs_gw=max(0.0,leistung_gw-leistung_vorjahr_gw)
         zuwachs_kw=zuwachs_gw*1_000_000.0
         leistung_kw = leistung_gw * 1_000_000.0
-        capex_gesamt_mio_eur = (capex_spez * zuwachs_kw) / 1_000_000.0
+        capex_gesamt_mio_eur = (capex_spez * leistung_kw) / 1_000_000.0
         opex_gesamt_mio_eur = (
             (LANGZEIT_H2_PARAMS["opex_fix_eur_kw_a"]+opex_var_gesamt_eur_kwh * vlh) *leistung_kw) / 1_000_000.0
 
@@ -825,7 +825,7 @@ ergebnis_dict: dict,
         zuwachs_gw=max(0.0,leistung_gw-leistung_vorjahr_gw)
         zuwachs_kw=zuwachs_gw*1_000_000
         leistung_kw = leistung_gw * 1_000_000.0
-        capex_gesamt_mio_eur = (capex_spez * zuwachs_kw) / 1_000_000.0
+        capex_gesamt_mio_eur = (capex_spez * leistung_kw) / 1_000_000.0
         opex_gesamt_mio_eur = (
             (RESERVEKRAFTWERKE_PARAMS["opex_fix_eur_kw_a"] + opex_var_gesamt_eur_kwh * vlh) *leistung_kw) / 1_000_000.0
 
