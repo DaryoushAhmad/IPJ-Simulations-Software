@@ -1,7 +1,7 @@
 # hauptdatei für die UI
 #kai
 
-# ausführen:       1.         app.py in integrierten Terminal öffnen
+# ausführen:       1.         app.py in integrierten Terminal öffnen!
 #                  2.         python -m streamlit run app.py
 
 
