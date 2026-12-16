@@ -3,9 +3,27 @@
 from DataFunktionen import setUpErzeugerProfil
 from DunkelflautenSimulation import simuliereDunkelflauten
 from HellbriesenSimulation import simuliereHellbriesen
+from VerbrauchsSimulation import simuliere_verbrauch
 #app starten: python -m streamlit run src/app.py
 
-def simuliere_ee(leistung_pv, leistung_onshore, leistung_offshore, leistung_biomasse, leistung_wasserkraft,verbrauchsReferenzJahr ,gesamtVerbrauchIn_TWh, zielJahr=2035 ):
+def simuliere_ee(
+    leistung_pv,
+    leistung_onshore,
+    leistung_offshore,
+    leistung_biomasse,
+    leistung_wasserkraft,
+    verbrauchsReferenzJahr,
+    gesamtVerbrauchIn_TWh,
+    zielJahr,
+    wpBestandZiel,
+    wpVerbrauch_kWh,
+    emBestandZiel,
+    emVerbrauch_kWh,
+    gewichtImmediate,
+    gewichtBalanced,
+    gewichtHome,
+    gewichtNight,
+):
     """Simuliert MWh je Viertelstunde aus installierten Leistungen in GW."""
     # Profilwerte in Prozent: / 100 * 1000 MW/GW * 0.25 h = Faktor 2.5.
 
@@ -116,10 +134,32 @@ def simuliere_ee(leistung_pv, leistung_onshore, leistung_offshore, leistung_biom
             * 2.5
         )
 
-        # Verbrauch "Simulieren"
-        dfSimulation["Verbrauch [MWh]"] = (
-            dfProfil[f"Verbrauch {verbrauchsReferenzJahr}"] / 100
-            * gesamtVerbrauchIn_TWh * 1000000
+        # Verbrauch simulieren
+
+        dfSimulation = simuliere_verbrauch(
+            df=dfSimulation,
+
+            jahr=jahr,
+            zielJahr=zielJahr,
+
+            verbrauchsReferenzJahr=verbrauchsReferenzJahr,
+
+            # Gesamtverbrauch Zieljahr [TWh]
+            gesamtVerbrauchZiel_TWh=gesamtVerbrauchIn_TWh,
+
+            # Wärmepumpen
+            wpBestandZiel=wpBestandZiel,
+            wpVerbrauch_kWh=wpVerbrauch_kWh,
+
+            # Elektromobilität
+            emBestandZiel=emBestandZiel,
+            emVerbrauch_kWh=emVerbrauch_kWh,
+
+            # Gewichtung
+            gewichtImmediate=gewichtImmediate,
+            gewichtBalanced=gewichtBalanced,
+            gewichtHome=gewichtHome,
+            gewichtNight=gewichtNight
         )
 
 
