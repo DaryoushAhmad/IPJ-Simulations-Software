@@ -526,6 +526,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     gewichtBalanced=gewichtBalanced,
                     gewichtHome=gewichtHome,
                     gewichtNight=gewichtNight,
+                    seed=ausgewaehlter_seed,
                 )
                 
                 ergebnis_dict = simuliere_speicher_zeitraum(
