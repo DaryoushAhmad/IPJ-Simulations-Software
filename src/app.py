@@ -76,6 +76,8 @@ if(auswahl_nav=="Dashboard"):
     st.title("Dashboard")
     st.write("Willkommen zu deinem Dashboard")
     
+    dfGesamt = setUpGesamtcsv()
+    
     #werte berechnen min, max, mittelwert aus daten in prozent
     mittel_ee=dfGesamt["EE_Anteil"].mean()
     max_ee=dfGesamt["EE_Anteil"].max()
@@ -106,6 +108,7 @@ if(auswahl_nav=="Dashboard"):
 #---------- tab2 ----------
 elif(auswahl_nav=="Zeitreihen-Analyse"):
     
+    dfGesamt = setUpGesamtcsv()
     
     #min und max werte für aus spalte bestimmen und in Datumsobjekte umwandeln
     min_datum=dfGesamt["Datum von"].dt.date.min()
