@@ -362,4 +362,5 @@ def berechne_kennzahlen(dfSimulation):
         "Jahresverbrauch [TWh]": jahresverbrauch / 1_000_000,
         "Jahresanteil [%]": jahresanteil,
         "Direkter Deckungsgrad [%]": direkter_deckungsgrad
-    }
+    } 
+#test
