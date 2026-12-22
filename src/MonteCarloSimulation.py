@@ -157,7 +157,7 @@ def berechneJahreskennzahlen(df, jahr):
         jahresKennzahlen[f"{erzeuger} [TWh]"] = erzeugung.sum() / 1_000_000
 
     # Speicher.py liefert Entladung und Füllstände für beide Speicher.
-    for speicherTyp in ["Kurzzeitspeicher", "Langzeitspeicher"]:
+    for speicherTyp in ["Kurzzeitspeicher", "Pumpspeicher", "Langzeitspeicher"]:
 
         entladung = leseJahreswerte(df, f"Entladen {speicherTyp} [MWh]", jahr)
         ladezustand = leseJahreswerte(df, f"Ladezustand {speicherTyp} [MWh]", jahr)

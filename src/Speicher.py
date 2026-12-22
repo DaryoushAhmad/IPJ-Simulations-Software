@@ -24,6 +24,8 @@ import pandas as pd
 START_2026={
     "kurz_c_gwh": 20.0, #leistung prüfen
     "kurz_p_gw": 15.0,  #leistung prüfen
+    "psw_c_gwh": 40.0,
+    "psw_p_gw": 10.1,
     "lang_c_twh": 0.0,
     "lang_laden_p_gw": 0.0,
     "lang_entladen_p_gw": 0.0,
@@ -42,6 +44,10 @@ def simuliere_speicher_jahr(
     lang_entladen_p_gw: float,
     reserve_p_gw: float,
 
+    psw_c_gwh: float = 40.0,
+    psw_p_gw: float = 10.1,
+    n_psw_ges_prozent: float = 78.0,
+
     n_kurz_ges_prozent: float = 85.0,
     n_lang_laden_prozent: float = 68.4,
     n_lang_entladen_prozent: float = 62.0,
@@ -51,12 +57,14 @@ def simuliere_speicher_jahr(
 
     start_kurz_mwh: float = 0.0,
     start_lang_mwh: float = 0.0,
+    start_psw_mwh: float = 0.0,
 ):
     """
     Simuliert kurzzeitspeicher, H2 langeitspeicher und reservekraftwerke im 15min takt für ein jahr.
     stufe 1: kurzzeitspeicher(batterie)
-    stufe 2: langzeitspeicher
-    stufe 3: reserverkraftwerke
+    Stufe 2: Pumpspeicherkraftwerke (psw)
+    stufe 3: langzeitspeicher
+    stufe 4: reserverkraftwerke
     """
 
 
@@ -74,6 +82,9 @@ def simuliere_speicher_jahr(
     kurz_c_mwh = kurz_c_gwh*1000 #in mwh umrechnen
     kurz_p_mwh = kurz_p_gw*250 #in mw und in viertelstunde umrechnen, max. MWh je viertelstunde
 
+    psw_c_mwh = psw_c_gwh * 1000
+    psw_p_mwh = psw_p_gw * 250
+
     lang_c_mwh = lang_c_twh*1000000   #in MWh
     lang_laden_p_mwh = lang_laden_p_gw*250 #in mw in viertelstunde
     lang_entladen_p_mwh = lang_entladen_p_gw*250 #in mwh je viertelstunde
@@ -87,21 +98,25 @@ def simuliere_speicher_jahr(
 
     #wirkungsgrade als faktor umrechnen von 0 bis 1
     n_kurz_laden_entladen = np.sqrt(n_kurz_ges_prozent/100)
+    n_psw_laden_entladen = np.sqrt(n_psw_ges_prozent/100)
     n_lang_laden = n_lang_laden_prozent/100
     n_lang_entladen = n_lang_entladen_prozent/100
     n_reserve = n_reserve_prozent/100
 
     #leere arrays für ergebnisse erstellen
     ladezustand_kurz=np.zeros(n)
+    ladezustand_psw = np.zeros(n)
     ladezustand_lang=np.zeros(n)
-    entladen_kurz=np.zeros(n)   #ergänzt------------------
-    entladen_lang=np.zeros(n)      #ergänzt------------------
+    entladen_kurz=np.zeros(n)
+    entladen_psw = np.zeros(n)
+    entladen_lang=np.zeros(n)      
     reserve=np.zeros(n)
     abregelung_oder_export=np.zeros(n)
     ungedeckt=np.zeros(n)
 
     #laufvariablen für aktuellen füllstand, füllstand kann nicht größer als kapazität sein; fehlerhandling
     kurz_fuellstand_aktuell = min(start_kurz_mwh, kurz_c_mwh) #nehmen den aktuellen füllstand
+    psw_fuellstand_aktuell = min(start_psw_mwh, psw_c_mwh)
     lang_fuellstand_aktuell = min(start_lang_mwh, lang_c_mwh) 
 
 
@@ -112,7 +127,7 @@ def simuliere_speicher_jahr(
         fehlmenge_mwh = fehlmenge[i]
 
         #fall 1: überschuss vorhanden,  EE erzeugung > verbrauch
-        if(ueberschuss_mwh>0):
+        if(ueberschuss_mwh > 0):
             #1. kurzzeitspeicher laden
             kurz_freier_platz_mwh = kurz_c_mwh - kurz_fuellstand_aktuell #restkapazität die noch in den speicher passt = kapazität-füllstand
             kurz_strombedarf_bis_voll_mwh = kurz_freier_platz_mwh / n_kurz_laden_entladen #wir brauchen mehr strom, als speicher laden kann, da verluste von ca 15%, kurz_strombedarf_voll_mwh ist strommenge, die speicher auf 100% bringt inkl verluste
@@ -121,8 +136,18 @@ def simuliere_speicher_jahr(
             kurz_fuellstand_aktuell = kurz_fuellstand_aktuell + kurz_netz_aufnahme_mwh * n_kurz_laden_entladen #speicher laden inkl verluste
             ueberschuss_rest_mwh = ueberschuss_mwh - kurz_netz_aufnahme_mwh #überschutz des netzes berechnen, wird in H gespeichert
 
+            #2. pumpspeicher laden
+            psw_freier_platz_mwh = psw_c_mwh - psw_fuellstand_aktuell
+            psw_strombedarf_bis_voll_mwh = psw_freier_platz_mwh / n_psw_laden_entladen
+            psw_netz_aufnahme_mwh = min(ueberschuss_rest_mwh, psw_p_mwh, psw_strombedarf_bis_voll_mwh)
+            psw_fuellstand_aktuell = psw_fuellstand_aktuell + psw_netz_aufnahme_mwh * n_psw_laden_entladen
+            ueberschuss_rest_mwh = ueberschuss_rest_mwh - psw_netz_aufnahme_mwh
 
-            #2. langzeitspeicher mit restlichen überschuss laden
+
+
+
+
+            #3. langzeitspeicher mit restlichen überschuss laden
             lang_freier_platz_mwh = lang_c_mwh - lang_fuellstand_aktuell #restkapazität die noch in den speicher passt
             lang_strombedarf_bis_voll_mwh = lang_freier_platz_mwh / n_lang_laden #strommenge, die speicher aus netz bräuchte, um voll zu laden inkl. verluste
 
@@ -145,9 +170,17 @@ def simuliere_speicher_jahr(
             fehlmenge_rest_mwh = fehlmenge_mwh - kurz_netz_abgabe_mwh #restliche fehlmenge nach kurzzeitspeicher, es muss langzeitspeicher genutzt werden
 
             entladen_kurz[i]=kurz_netz_abgabe_mwh
-            
 
-            #2. langzeitspeicher mit restlicher fehlmenge entladen
+
+            #2. pumpspeicher entladen
+            psw_verfuegbar_netz_mwh = psw_fuellstand_aktuell * n_psw_laden_entladen
+            psw_netz_abgabe_mwh = min(fehlmenge_rest_mwh, psw_p_mwh, psw_verfuegbar_netz_mwh)
+            psw_fuellstand_aktuell = psw_fuellstand_aktuell - psw_netz_abgabe_mwh / n_psw_laden_entladen
+            fehlmenge_rest_mwh = fehlmenge_rest_mwh - psw_netz_abgabe_mwh
+            entladen_psw[i] = psw_netz_abgabe_mwh
+
+
+            #3. langzeitspeicher mit restlicher fehlmenge entladen
             lang_verfuegbar_netz_mwh = lang_fuellstand_aktuell * n_lang_entladen #strommenge, die langzeitspeicher ans netz abgeben kann inkl verluste
             lang_netz_abgabe_mwh = min(fehlmenge_rest_mwh, lang_entladen_p_mwh, lang_verfuegbar_netz_mwh) #entscheiden was aktuell bottleneck ist
 
@@ -164,6 +197,7 @@ def simuliere_speicher_jahr(
 
         #aktuelle füllstände speichern
         ladezustand_kurz[i] = kurz_fuellstand_aktuell
+        ladezustand_psw[i] = psw_fuellstand_aktuell
         ladezustand_lang[i] = lang_fuellstand_aktuell
 
 
@@ -174,6 +208,15 @@ def simuliere_speicher_jahr(
         df["Ladezustand Kurzzeitspeicher [%]"] = (ladezustand_kurz / kurz_c_mwh) * 100
     else:
         df["Ladezustand Kurzzeitspeicher [%]"] = 0.0
+
+
+
+    df["Ladezustand Pumpspeicher [MWh]"] = ladezustand_psw
+        if psw_c_mwh > 0:  #überprüfen, ob speicherkapazität > 0 eingegeben wurde, falls man szenario ohne speicher durchspielen möchte
+            df["Ladezustand Pumpspeicher [%]"] = (ladezustand_psw / psw_c_mwh) * 100
+        else:
+            df["Ladezustand Pumpspeicher [%]"] = 0.0
+    
 
 
     df["Ladezustand Langzeitspeicher [MWh]"] = ladezustand_lang
@@ -190,6 +233,7 @@ def simuliere_speicher_jahr(
     df["Ungedeckte Last [MWh]"] = ungedeckt
     df["CO2 Emissionen [t]"] = (reserve * 1000 * co2_faktor_g_kwh) / 1000000
     df["Entladen Kurzzeitspeicher [MWh]"]=entladen_kurz
+    df["Entladen Pumpspeicher [MWh]"] = entladen_psw
     df["Entladen Langzeitspeicher [MWh]"]=entladen_lang
 
     #backup spalten mit darys originalwerten, mögl. als referenzen oder beispiele für später
@@ -264,6 +308,10 @@ def simuliere_speicher_zeitraum(
     lang_entladen_p_gw: float,
     reserve_p_gw: float,
 
+    psw_c_gwh: float = 40.0,
+    psw_p_gw: float = 10.1,
+    n_psw_ges_prozent: float = 78.0,
+
     n_kurz_ges_prozent: float = 85.0,
     n_lang_laden_prozent: float = 68.4,
     n_lang_entladen_prozent: float = 62.0,
@@ -271,6 +319,7 @@ def simuliere_speicher_zeitraum(
     co2_faktor_g_kwh: float = 380.0,
 
     start_kurz_prozent: float = 0.0, #startwert für speicher in %
+    start_psw_prozent: float = 0.0,  
     start_lang_prozent: float = 0.0, #startwert für speicher in %
 ):
     """
@@ -284,6 +333,7 @@ def simuliere_speicher_zeitraum(
 
     #laufvariablen für jahresstart in MWh
     start_kurz=0.0
+    start_psw=0.0
     start_lang=0.0
 
 
@@ -311,6 +361,7 @@ def simuliere_speicher_zeitraum(
         #nur im allerersten simulationsjahr optionale vorfüllung, damit im ersten winter direkt H2 bereitsteht------------------------------- wichtig, in UI wert hinterlegen in optional -------------------------------------
         if jahr == min(ergebnis_dict.keys()):
             start_kurz = (kurz_c_jahr * 1000) * (start_kurz_prozent / 100) #GWh * 1.000 = MWh
+            start_psw = (psw_c_gwh * 1000) * (start_psw_prozent / 100)
             start_lang = (lang_c_jahr * 1000000) * (start_lang_prozent / 100) #TWh * 1.000.000 = MWh
 
 
@@ -322,30 +373,36 @@ def simuliere_speicher_zeitraum(
             lang_laden_p_gw=lang_laden_jahr,
             lang_entladen_p_gw=lang_entladen_jahr,
             reserve_p_gw=reserve_jahr,
+            psw_c_gwh=psw_c_gwh,
+            psw_p_gw=psw_p_gw,
+            n_psw_ges_prozent=n_psw_ges_prozent,
             n_kurz_ges_prozent=n_kurz_ges_prozent,
             n_lang_laden_prozent=n_lang_laden_prozent,
             n_lang_entladen_prozent=n_lang_entladen_prozent,
             n_reserve_prozent=n_reserve_prozent,
             co2_faktor_g_kwh=co2_faktor_g_kwh,
             start_kurz_mwh=start_kurz,
+            start_psw_mwh=start_psw,
             start_lang_mwh=start_lang,
         )
 
 
         #füllstand vom 31.12. ins nächste jahr mitnehmen
         start_kurz = df_jahr["Ladezustand Kurzzeitspeicher [MWh]"].iloc[-1] #iloc greift auf letzte zeile des dfs zu, also letzte 15min eines jahres
+        start_psw = df_jahr["Ladezustand Pumpspeicher [MWh]"].iloc[-1]
         start_lang = df_jahr["Ladezustand Langzeitspeicher [MWh]"].iloc[-1]
 
 
-        #dataframe mit jahresschlüssel abspeichern
-        ergebnis_neu[jahr] = df_jahr
+        
 
         #Für Kostenberechnung Rückverstromungsleistung
         df_jahr["H2 Entladen [GW]"]= lang_entladen_jahr
-        df_jahr["Batteriespeicher [GW]"]=kurz_p_jahr
+        df_jahr["Batteriespeicher [GW]"] =kurz_p_jahr
+        df_jahr["Pumpspeicher [GW]"] = psw_p_gw
         df_jahr["Reservekraftwerk [GW]"]=reserve_jahr
 
-
+        #dataframe mit jahresschlüssel abspeichern
+        ergebnis_neu[jahr] = df_jahr
 
     return ergebnis_neu
 
