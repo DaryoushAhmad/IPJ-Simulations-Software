@@ -326,6 +326,20 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     value=102.0,
                     step=5.0,
                 )
+                st.markdown("**Pumpspeicher (Bestand)**")
+                psw_c_gwh = st.number_input(
+                    "Kapazität Pumpspeicher [GWh]",
+                    min_value=0.0,
+                    value=40.0,
+                    step=1.0,
+                )
+                psw_p_gw = st.number_input(
+                    "Leistung Pumpspeicher [GW]",
+                    min_value=0.0,
+                    value=10.1,
+                    step=0.5,
+                )
+                st.caption("Bestand am deutschen Netz, wird sich voraussichtlich nihct großartig ändern")
 
             with col_mitte:
                 st.markdown("**Langzeitspeicher (H2) & Reservekraftwerke**")
@@ -377,6 +391,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     
                     
                     
+                    
                 with col_mitte:
                     n_lang_laden = st.number_input(
                         "Wirkungsgrad H2-Laden [%]",
@@ -417,7 +432,27 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                         min_value=0.01,
                         value=380.0,
                         step=10.0,
-                    )    
+                    )
+
+                st.divider()
+                st.markdown("**Pumpspeicher (PSW) optional**")
+                col_links, col_rechts = st.columns(2)
+                with col_links:
+                    n_psw_ges = st.number_input(
+                        "Wirkungsgrad Pumpspeicher [%]",
+                        min_value=0.01,
+                        max_value=100.0,
+                        step=1.0,
+                    )
+
+                with col_rechts:
+                    start_psw_prozent = st.number_input(
+                        "Startfüllstand Pumpspeicher [%]",
+                        min_value=0.0,
+                        max_value=100.0,
+                        value=0.0,
+                        step=5.0,
+                    )
                 
                 #-----------------------
                 
@@ -540,6 +575,10 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
             zielJahr=zielJahr,
             kurz_c_gwh=speicher_kurz_kapazitaet_gwh,
             kurz_p_gw=speicher_kurz_leistung_gw,
+            psw_c_gwh=psw_c_gwh,
+            psw_p_gw=psw_p_gw,
+            start_psw_prozent=start_psw_prozent,
+            n_psw_ges=n_psw_ges,
             lang_c_twh=speicher_lang_kapazitaet_twh,
             lang_laden_p_gw=speicher_lang_laden_gw,
             lang_entladen_p_gw=speicher_lang_entladen_gw,
