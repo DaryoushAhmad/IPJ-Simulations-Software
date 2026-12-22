@@ -1,5 +1,7 @@
 # Darys Eier
 
+import numpy as np
+
 from DataFunktionen import setUpErzeugerProfil
 from DunkelflautenSimulation import simuliereDunkelflauten
 from HellbriesenSimulation import simuliereHellbriesen
@@ -25,7 +27,11 @@ def simuliere_ee(
     gewichtNight,
     seed=None,
 ):
-    """Simuliert MWh je Viertelstunde aus installierten Leistungen in GW."""
+    """Simuliert MWh je Viertelstunde aus installierten Leistungen in GW.
+
+    seed ist der Hauptseed für das Wetter. Bei None erzeugt NumPy ihn zufällig.
+    Jedes Jahresergebnis enthält den verwendeten Wert in attrs["master_seed"].
+    """
     # Profilwerte in Prozent: / 100 * 1000 MW/GW * 0.25 h = Faktor 2.5.
 
     basisJahr = 2026
@@ -68,7 +74,11 @@ def simuliere_ee(
         / (zielJahr - basisJahr)
     )
 
+    hauptSeed = np.random.SeedSequence(seed)
+    print("Wetter-Hauptseed:", hauptSeed.entropy)
+
     for jahr in range(2027, zielJahr + 1):
+        seedDunkelflauten, seedHellbriesen = hauptSeed.spawn(2)
         leistung_pv = (
             anfangsLeistung_pv
             + ( jahr - basisJahr) * steigungLeistung_pv
@@ -196,7 +206,7 @@ def simuliere_ee(
             dfSimulation,
             installierteLeistungWindPV,
             maxAenderung=1.0,
-            seed=seed
+            seed=seedDunkelflauten
         )
 
         dfSimulation = simuliereHellbriesen(
@@ -205,7 +215,7 @@ def simuliere_ee(
             leistung_onshore,
             leistung_offshore,
             maxAenderung = 1.0,
-            seed=seed
+            seed=seedHellbriesen
         )
         
         # Summe nach der Hellbriesen-Anpassung erneut berechnen.
@@ -319,6 +329,7 @@ def simuliere_ee(
         dfSimulation["Biomasse [GW]"]= leistung_biomasse
         dfSimulation["Wasserkraft [GW]"]=leistung_wasserkraft
 
+        dfSimulation.attrs["master_seed"] = hauptSeed.entropy
         dfSimulationen[jahr] = dfSimulation
 
     return dfSimulationen

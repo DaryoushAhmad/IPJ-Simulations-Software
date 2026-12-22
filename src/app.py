@@ -16,11 +16,14 @@
 #               was essen nicht vergessen
 
 #imports
+import secrets
+
 import streamlit as st
 import pandas as pd
 #import gc#garbage collector zum reinigen des RAM speichers
 
 from DataFunktionen import setUpGesamtcsv, setUpJahresStatistikcsv
+from MonteCarloSimulation import simuliereMonteCarlo
 from Simulation import simuliere_ee, berechne_kennzahlen
 from Speicher import simuliere_speicher_zeitraum
 
@@ -144,16 +147,31 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
     #st.subheader("Szenario erstellen(noch nicht lauffähig)")
     
 
-    szenario_name=st.text_input(
-        "Szenario-Name", placeholder="z.b. Ausbauziel 2030"
+    modi = ["Einzelsimulation", "Monte-Carlo-Simulation"]
+    modus = st.radio(
+        "Simulationsmodus", modi, horizontal=True, key="simulationsmodus",
+        index=modi.index(st.session_state.get("letzter_modus", modi[0])),
     )
-    
-    szenario_beschreibung = st.text_area(
-        "Szenario-Beschreibung", placeholder="kurze Beschreibung des Szenarios..."
-        )
-    
+    st.session_state["letzter_modus"] = modus
+    monte_carlo = modus == "Monte-Carlo-Simulation"
+
     with st.form("simulation_form"):
-        
+        szenario_name = st.text_input(
+            "Szenarioname", placeholder="z. B. Ausbauziel 2030"
+        )
+        if monte_carlo:
+            anzahl = st.number_input("Anzahl der Durchläufe", min_value=1, value=10, step=1)
+            seed_text = st.text_input("Monte-Carlo-Seed (optional)", placeholder="Leer lassen für Zufall")
+        else:
+            szenario_beschreibung = st.text_area(
+                "Szenario-Beschreibung", placeholder="Kurze Beschreibung des Szenarios …"
+            )
+            seed_text = st.text_input(
+                "Master-Seed", value="145", placeholder="Leer lassen für Zufall",
+                help="Wetterjahre: 145 durchschnittlich, 2767 viele Dunkelflauten, "
+                     "1734 wenige Dunkelflauten und viele Hellbriesen.",
+            )
+
         #---------- box erzeugung ----------
         with st.container(border=True):
             st.subheader("Erzeugung im Zieljahr")
@@ -204,21 +222,6 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     step=1,                    
                 )
                 
-            #startwerte für dary  
-            SEED_OPTIONEN = {
-                "Mittel – Seed 145 (Ø Wetterjahr)": 145,
-                "Schlecht – Seed 2767 (viele Dunkelflauten)": 2767,
-                "Gut – Seed 1734 (wenige Dunkelflauten, viele Hellbriesen)": 1734,
-                "Zufällig (jeder Lauf neu)": None,
-            }
-
-            seed_auswahl = st.selectbox(
-                "Wetter-Seed (Dunkelflauten & Hellbriesen)",
-                options=list(SEED_OPTIONEN.keys()),
-                index=0,
-            )
-            ausgewaehlter_seed = SEED_OPTIONEN[seed_auswahl]
-            
         #---------- box verbrauch ----------
         with st.container(border=True):
             st.subheader("Verbrauch im Zieljahr")
@@ -419,135 +422,171 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                 #-----------------------
                 
 
-    #----Kostenanalyse Schieberegler--------------------
-        with st.container(border=True):
-            st.subheader("Kostenszenarien")
-
-            col1, col2, col3, col4 =st.columns(4)
-            with col1:
-                st.markdown("Photovoltaik")
-                variante_pv= st.select_slider(
-                    "Kostenszenario wählen:",
-                    options=["niedrig", "hoch"],
-                    value="niedrig",
-                    key="slider_kosten_pv",
-             )
-
-            with col2:
-                st.markdown("Wind Onshore")             
-                variante_onshore= st.select_slider(
-                    "Kostenszenario wählen:",
-                    options=["niedrig", "hoch"],
-                    value="niedrig",
-                    key="slider_kosten_onshore",
+        if monte_carlo:
+            kosten_variante = st.selectbox(
+                "Kostenszenario für alle Technologien", ["Ohne Kosten", "niedrig", "hoch"]
             )
+        else:
+            with st.container(border=True):
+                st.subheader("Kostenszenarien")
 
-            with col3:
-                st.markdown("Wind Offshore")            
-                variante_offshore= st.select_slider(
-                    "Kostenszenario wählen:",
-                    options=["niedrig", "hoch"],
-                    value="niedrig",
-                    key="slider_kosten_offshore",
-            )        
+                col1, col2, col3, col4 =st.columns(4)
+                with col1:
+                    st.markdown("Photovoltaik")
+                    variante_pv = st.select_slider(
+                        "Kostenszenario wählen:",
+                        options=["niedrig", "hoch"],
+                        value="niedrig",
+                        key="slider_kosten_pv",
+                    )
 
-            with col4:
-                st.markdown("Biomasse") 
-                variante_biomasse= st.select_slider(
-                    "Kostenszenario wählen:",
-                     options=["niedrig", "hoch"],
-                     value="niedrig",
-                     key="slider_kosten_biomasse",
-            )
+                with col2:
+                    st.markdown("Wind Onshore")
+                    variante_onshore = st.select_slider(
+                        "Kostenszenario wählen:",
+                        options=["niedrig", "hoch"],
+                        value="niedrig",
+                        key="slider_kosten_onshore",
+                    )
 
-            col5, col6, col7, col8 = st.columns(4)    
+                with col3:
+                    st.markdown("Wind Offshore")
+                    variante_offshore = st.select_slider(
+                        "Kostenszenario wählen:",
+                        options=["niedrig", "hoch"],
+                        value="niedrig",
+                        key="slider_kosten_offshore",
+                    )
 
-            with col5:
-                st.markdown("Wasserkraft")
-                variante_wasserkraft= st.select_slider(
-                    "Kostenszenario wählen:",
-                    options=["niedrig", "hoch"],
-                    value="niedrig",
-                    key="slider_kosten_wasserkraft",
-            )
+                with col4:
+                    st.markdown("Biomasse")
+                    variante_biomasse = st.select_slider(
+                        "Kostenszenario wählen:",
+                        options=["niedrig", "hoch"],
+                        value="niedrig",
+                        key="slider_kosten_biomasse",
+                    )
 
-            with col6:
-                st.markdown("Batteriespeicher")
-                variante_batterie=st.select_slider(
-                    "Kostenszenario wählen:",
-                    options=["niedrig", "hoch"],
-                    value="niedrig",
-                    key="slider_kosten_batteriespeicher",
+                col5, col6, col7, col8 = st.columns(4)
 
-                )    
-            with col7:
-                st.markdown("Langzeitspeicher $H_2$")
-                variante_gud_h2= st.select_slider(
-                    "Kostenszenario wählen:",
-                    options=["niedrig", "hoch"],
-                    value="niedrig",
-                    key="slider_kosten_gud_h2",
-            )
+                with col5:
+                    st.markdown("Wasserkraft")
+                    variante_wasserkraft = st.select_slider(
+                        "Kostenszenario wählen:",
+                        options=["niedrig", "hoch"],
+                        value="niedrig",
+                        key="slider_kosten_wasserkraft",
+                    )
 
-            with col8:
-                st.markdown("Reservekraftwerke (Gas)")
-                variante_reservekraftwerk= st.select_slider(
-                "Kostenszenario wählen:",
-                options=["niedrig", "hoch"],
-                value="niedrig",
-                key="slider_kosten_reservekraftwerk",
-                )               
+                with col6:
+                    st.markdown("Batteriespeicher")
+                    variante_batterie=st.select_slider(
+                        "Kostenszenario wählen:",
+                        options=["niedrig", "hoch"],
+                        value="niedrig",
+                        key="slider_kosten_batteriespeicher",
 
-        simulation_starten = st.form_submit_button(
-                    "Simulation starten"
-                )
-        
-        
-        
-        
-        
-#---------- simulation starten -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+                    )
+                with col7:
+                    st.markdown("Langzeitspeicher $H_2$")
+                    variante_gud_h2 = st.select_slider(
+                        "Kostenszenario wählen:",
+                        options=["niedrig", "hoch"],
+                        value="niedrig",
+                        key="slider_kosten_gud_h2",
+                    )
+
+                with col8:
+                    st.markdown("Reservekraftwerke (Gas)")
+                    variante_reservekraftwerk = st.select_slider(
+                        "Kostenszenario wählen:",
+                        options=["niedrig", "hoch"],
+                        value="niedrig",
+                        key="slider_kosten_reservekraftwerk",
+                    )
+
+        simulation_starten = st.form_submit_button("Simulation starten")
+
     if simulation_starten:
+        seed_text = seed_text.strip()
         try:
-            #wenn gedrückt, dann simuliere mit eingegebenen Leistungen in GW
+            seed = int(seed_text) if seed_text else secrets.randbits(64)
+            if seed_text and not seed_text.isdecimal():
+                raise ValueError
+        except ValueError:
+            st.error("Bitte eine nichtnegative ganze Zahl als Seed eingeben oder das Feld leer lassen.")
+            st.stop()
+
+        simulation = dict(
+            leistung_pv=leistung_pv,
+            leistung_onshore=leistung_onshore,
+            leistung_offshore=leistung_offshore,
+            leistung_biomasse=leistung_biomasse,
+            leistung_wasserkraft=leistung_wasserkraft,
+            verbrauchsReferenzJahr=verbrauchsReferenzJahr,
+            gesamtVerbrauchIn_TWh=gesamtVerbrauchIn_TWh,
+            zielJahr=zielJahr,
+            wpBestandZiel=wpBestandZiel,
+            wpVerbrauch_kWh=wpVerbrauch_kWh,
+            emBestandZiel=emBestandZiel,
+            emVerbrauch_kWh=emVerbrauch_kWh,
+            gewichtImmediate=gewichtImmediate,
+            gewichtBalanced=gewichtBalanced,
+            gewichtHome=gewichtHome,
+            gewichtNight=gewichtNight,
+        )
+
+        speicher = dict(
+            zielJahr=zielJahr,
+            kurz_c_gwh=speicher_kurz_kapazitaet_gwh,
+            kurz_p_gw=speicher_kurz_leistung_gw,
+            lang_c_twh=speicher_lang_kapazitaet_twh,
+            lang_laden_p_gw=speicher_lang_laden_gw,
+            lang_entladen_p_gw=speicher_lang_entladen_gw,
+            reserve_p_gw=reserve_leistung_gw,
+            n_kurz_ges_prozent=n_kurz_ges,
+            n_lang_laden_prozent=n_lang_laden,
+            n_lang_entladen_prozent=n_lang_entladen,
+            n_reserve_prozent=n_reserve,
+            co2_faktor_g_kwh=co2_faktor_g_kwh,
+            start_kurz_prozent=start_kurz_prozent,
+            start_lang_prozent=start_lang_prozent,
+        )
+
+    if monte_carlo:
+        if simulation_starten:
+            balken = st.progress(0, text=f"0 von {anzahl} Durchläufen abgeschlossen")
+
+            def zeige_fortschritt(fertig, gesamt):
+                balken.progress(fertig / gesamt, text=f"{fertig} von {gesamt} Durchläufen abgeschlossen")
+
+            try:
+                dfMonteCarlo, dfStatistik = simuliereMonteCarlo(
+                    simulation, speicher, anzahl=anzahl,
+                    szenario=szenario_name.strip() or "A",
+                    seed=seed,
+                    kostenVariante=None if kosten_variante == "Ohne Kosten" else kosten_variante,
+                    fortschritt=zeige_fortschritt,
+                )
+            except ValueError as e:
+                balken.empty()
+                st.error(f"Ungültige Eingabe: {e}")
+                st.stop()
+
+            st.session_state["df_monte_carlo"] = dfMonteCarlo
+            st.session_state["df_statistik"] = dfStatistik
+            st.session_state["monte_carlo_seed"] = seed
+
+        if "df_statistik" in st.session_state:
+            st.subheader("Monte-Carlo-Statistik")
+            st.caption(f"Monte-Carlo-Seed: {st.session_state['monte_carlo_seed']} · Eine Zeile pro Szenario und Jahr")
+            st.dataframe(st.session_state["df_statistik"], hide_index=True, width="stretch")
+
+    elif simulation_starten:
+        try:
             with st.spinner(f"Simuliere Jahre 2027 bis {zielJahr}..."):
-                ergebnis_dict = simuliere_ee(
-                    leistung_pv=leistung_pv,
-                    leistung_onshore=leistung_onshore,
-                    leistung_offshore=leistung_offshore,
-                    leistung_biomasse=leistung_biomasse,
-                    leistung_wasserkraft=leistung_wasserkraft,
-                    verbrauchsReferenzJahr=verbrauchsReferenzJahr,
-                    gesamtVerbrauchIn_TWh=gesamtVerbrauchIn_TWh,
-                    zielJahr=zielJahr,
-                    wpBestandZiel=wpBestandZiel,
-                    wpVerbrauch_kWh=wpVerbrauch_kWh,
-                    emBestandZiel=emBestandZiel,
-                    emVerbrauch_kWh=emVerbrauch_kWh,
-                    gewichtImmediate=gewichtImmediate,
-                    gewichtBalanced=gewichtBalanced,
-                    gewichtHome=gewichtHome,
-                    gewichtNight=gewichtNight,
-                    seed=ausgewaehlter_seed,
-                )
-                
-                ergebnis_dict = simuliere_speicher_zeitraum(
-                    ergebnis_dict=ergebnis_dict,
-                    zielJahr=zielJahr,
-                    kurz_c_gwh=speicher_kurz_kapazitaet_gwh,
-                    kurz_p_gw=speicher_kurz_leistung_gw,
-                    lang_c_twh=speicher_lang_kapazitaet_twh,
-                    lang_laden_p_gw=speicher_lang_laden_gw,
-                    lang_entladen_p_gw=speicher_lang_entladen_gw,
-                    reserve_p_gw=reserve_leistung_gw,
-                    n_kurz_ges_prozent=n_kurz_ges,
-                    n_lang_laden_prozent=n_lang_laden,
-                    n_lang_entladen_prozent=n_lang_entladen,
-                    n_reserve_prozent=n_reserve,
-                    co2_faktor_g_kwh=co2_faktor_g_kwh,
-                    start_kurz_prozent=start_kurz_prozent,
-                    start_lang_prozent=start_lang_prozent,
-                )
+                ergebnis_dict = simuliere_ee(**simulation, seed=seed)
+                ergebnis_dict = simuliere_speicher_zeitraum(ergebnis_dict=ergebnis_dict, **speicher)
 
 #-------------Kostenberechnung basteln mit Werten + Szenario auswahl + Speichern in Zwischenspeicher-----
 
@@ -661,7 +700,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
             #später hinzufügen------
             st.session_state["verbrauchsReferenzJahr"] = verbrauchsReferenzJahr
             st.session_state["df_simulationen"] = ergebnis_dict
-            st.success(f"Simulation bis {zielJahr} abgeschlossen!")
+            st.success(f"Simulation bis {zielJahr} abgeschlossen! Master-Seed: {seed}")
 
             #Kostenszenarieneinstellungen speichern
             st.session_state["variante_pv"] = variante_pv
@@ -745,7 +784,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
 #bearbeitet von kai, st.titel=... gibts nicht! Nutze lieber st.suberheader("text")
 
 elif(auswahl_nav=="Simulationsdiagramme"):
-    st.header("Simulationsergebnisse")
+    st.header("Ergebnisse der letzten Einzelsimulation")
 
     if "df_simulationen" in st.session_state:
             df_simulationen_dict = st.session_state["df_simulationen"]
