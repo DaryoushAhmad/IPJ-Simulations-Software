@@ -737,7 +737,19 @@ def plot_speicher_fuellstaende(df):
         line=dict(color="#2ecc71", width=1)
     ))
 
-    #Trace 2 Ladezustand Langzeitspeicher
+
+    #Trace 2 Ladezustand Pumpspeicher
+    fig.add_trace(go.Scatter(
+        x=df["Viertelstunde (Beginn)"],
+        y=df["Ladezustand Pumpspeicher [%]"],
+        mode="lines",
+        name="Pumpspeicher (PSW) [%]",
+        line=dict(color="#9b59b6", width=1.2)
+        ))
+    
+
+
+    #Trace 3 Ladezustand Langzeitspeicher
     fig.add_trace(go.Scatter(
         x=df["Viertelstunde (Beginn)"],
         y=df["Ladezustand Langzeitspeicher [%]"],
@@ -765,6 +777,7 @@ def plot_fehlmenge_deckung(df):
 
     spalten = [
         ("Entladen Kurzzeitspeicher [MWh]", "Kurzzeitspeicher (Batterie)", "#2ecc71"),
+        ("Entladen Pumpspeicher [MWh]", "Pumpspeicher (PSW)", "#9b59b6"),
         ("Entladen Langzeitspeicher [MWh]", "Langzeitspeicher (H₂)", "#3498db"),
         ("Reservekraftwerke [MWh]", "Reservekraftwerke", "#e67e22"),
         ("Ungedeckte Last [MWh]", "Ungedeckte Last", "#c0392b"),

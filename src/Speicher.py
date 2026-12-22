@@ -212,10 +212,10 @@ def simuliere_speicher_jahr(
 
 
     df["Ladezustand Pumpspeicher [MWh]"] = ladezustand_psw
-        if psw_c_mwh > 0:  #überprüfen, ob speicherkapazität > 0 eingegeben wurde, falls man szenario ohne speicher durchspielen möchte
-            df["Ladezustand Pumpspeicher [%]"] = (ladezustand_psw / psw_c_mwh) * 100
-        else:
-            df["Ladezustand Pumpspeicher [%]"] = 0.0
+    if psw_c_mwh > 0:  #überprüfen, ob speicherkapazität > 0 eingegeben wurde, falls man szenario ohne speicher durchspielen möchte
+        df["Ladezustand Pumpspeicher [%]"] = (ladezustand_psw / psw_c_mwh) * 100
+    else:
+        df["Ladezustand Pumpspeicher [%]"] = 0.0
     
 
 
