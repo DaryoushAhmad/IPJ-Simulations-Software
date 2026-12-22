@@ -813,8 +813,8 @@ elif(auswahl_nav=="Simulationsdiagramme"):
                 + df_simulationen["Wind Offshore [MWh]"]
                 + df_simulationen["Biomasse [MWh]"]
                 + df_simulationen["Wasserkraft [MWh]"]
-                + df_simulationen["Entladen Kurzzeitspeicher [MWh]"]
-                + df_simulationen["Entladen Langzeitspeicher [MWh]"]
+                #+ df_simulationen["Entladen Kurzzeitspeicher [MWh]"] #entfernt um doppelzählung zu stoppen
+                #+ df_simulationen["Entladen Langzeitspeicher [MWh]"] #entfernt um doppelzählung zu stoppen
             ).sum() / 1_000_000
             deckungsgrad_ohne_speicher = (
                 (ee_erzeugung_twh / gesamt_verbrauch_twh) * 100
