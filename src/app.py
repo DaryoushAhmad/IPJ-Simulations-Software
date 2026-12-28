@@ -156,13 +156,15 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
     monte_carlo = modus == "Monte-Carlo-Simulation"
 
 
-    # szenarien speichern ----------------------------------------------------------------------------
+
+
+    # szenarien importieren/exportieren----------------------------------------------------------------------------
     datei = st.file_uploader("Szenario laden (.json)", type=["json"])
     if datei is not None and st.session_state.get("letzte_json_id") != datei.file_id:
         try:
             daten = json.load(datei)
             st.session_state["szenario_name"] = daten.get("name", "")
-            for bereich in ("simulation", "speicher"):
+            for bereich in ("simulation", "speicher", "kosten"):
                 for k, v in daten.get(bereich, {}).items():
                     st.session_state[k] = v
             st.session_state["letzte_json_id"] = datei.file_id
@@ -651,11 +653,26 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
         )
 
 #szenario speichern/laden------------------------------------
-        st.session_state["letztes_szenario"] = {
-                "name": szenario_name,
-                "simulation": simulation,
-                "speicher": speicher,
+        if monte_carlo:
+            kosten = {"kosten_variante": kosten_variante}
+        else:
+            kosten = {
+                "slider_kosten_pv": variante_pv,
+                "slider_kosten_onshore": variante_onshore,
+                "slider_kosten_offshore": variante_offshore,
+                "slider_kosten_biomasse": variante_biomasse,
+                "slider_kosten_wasserkraft": variante_wasserkraft,
+                "slider_kosten_batteriespeicher": variante_batterie,
+                "slider_kosten_gud_h2": variante_gud_h2,
+                "slider_kosten_reservekraftwerk": variante_reservekraftwerk,
             }
+
+        st.session_state["letztes_szenario"] = {
+            "name": szenario_name,
+            "simulation": simulation,
+            "speicher": speicher,
+            "kosten": kosten,
+        }
 
     if "letztes_szenario" in st.session_state:
         dateiname = (st.session_state["letztes_szenario"]["name"] or "szenario").strip().replace(" ", "_")
@@ -1341,102 +1358,6 @@ elif(auswahl_nav=="Simulationsdiagramme"):
 
     
 
-
-
-
-
-
-
-
-
-
-    
-
-
-
-
-
-
-
-
-
-
-    
-    # #2 spalten erstellen für version und autor
-    # col_links, col_rechts=st.columns(2)
-    # with col_links:
-    #     szenario_version=st.text_input(
-    #         "Szenario-Version", value="(erforderlich)"
-    #     )
-    # with col_rechts:
-    #     szenario_autor=st.text_input(
-    #         "Szenario-Autor", value="(erforderlich)"
-    #     )
-    # st.divider()
-
-
-# #abschnitt last(verbrauch) pro sektor ----------
-#     st.subheader("Last(verbrauch)-pro Sektor")
-#     st.write("Haushalte(Standardlastprofil)")
-    
-    
-#     szenario_lastprofil_haushalt_basis=st.text_input(
-#             "Lastprofil für Haushalt_Basis", value=""
-#         )
-    
-    
-    # #2 spalten erstellen für verbrauch hausalte 2030 und 2045
-    # col_links, col_rechts=st.columns(2)
-    # with col_links:
-    #     szenario_eingabe_verbrauch_haushalt_2030=st.number_input(
-    #         "Verbrauch Haushalte[TWh] 2030", value=120
-    #     )
-    # with col_rechts:
-    #     szenario_eingabe_verbrauch_haushalt_2045=st.number_input(
-    #         "Verbrauch Haushalte[TWh] 2045", value=120
-    #     )
-        
-        
-        
-        
- 
-
-
-
-
-#---------- wärmepumpem ----------
-    #st.divider()
-    #st.subheader("neue Parameter")
-    
-    #2030
-    #st.write("Jahr 2030")
-    
-    #2 spalten erstellen für verbrauch installierte wp(stück) + wärmebedarf
-    #col_links, col_rechts=st.columns(2)
-    #with col_links:
-     #   szenario_eingabe_installierte_wp_2030=st.number_input(
-      #      "Installierte WP(Stück)", value=3000000
-       # )
-           
-    #with col_rechts:
-     #   szenario_waermebedarf_wp_in_kwprojahr_2030=st.number_input(
-      #      "Wärmebedarf/Wp[kWh/Jahr]", value=51000
-       # )
-        
-        
-    #2 spalten erstellen für cop und wetterdaten
-    #col_links, col_rechts=st.columns(2)
-    #with col_links:
-    #    szenario_eingabe_cop_2030=st.number_input(
-    #        "COP Ø 2030", value=3.40
-    #    )
-        
-    #with col_rechts:
-    #    szenario_eingabe_wetterdaten_2030=st.number_input(
-     #       "Wetterdaten"
-     #   )
-        
-        
         
         
         
