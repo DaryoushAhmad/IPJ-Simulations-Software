@@ -651,11 +651,11 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
         )
 
 #szenario speichern/laden------------------------------------
-    st.session_state["letztes_szenario"] = {
-            "name": szenario_name,
-            "simulation": simulation,
-            "speicher": speicher,
-        }
+        st.session_state["letztes_szenario"] = {
+                "name": szenario_name,
+                "simulation": simulation,
+                "speicher": speicher,
+            }
 
     if "letztes_szenario" in st.session_state:
         dateiname = (st.session_state["letztes_szenario"]["name"] or "szenario").strip().replace(" ", "_")
