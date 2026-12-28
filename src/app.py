@@ -146,24 +146,19 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
     st.header("Szenario-Konfigurator")
     #st.subheader("Szenario erstellen(noch nicht lauffähig)")
     
-
-    modi = ["Einzelsimulation", "Monte-Carlo-Simulation"]
-    modus = st.radio(
-        "Simulationsmodus", modi, horizontal=True, key="simulationsmodus",
-        index=modi.index(st.session_state.get("letzter_modus", modi[0])),
-    )
-    st.session_state["letzter_modus"] = modus
-    monte_carlo = modus == "Monte-Carlo-Simulation"
-
-
-
-
-    # szenarien importieren/exportieren----------------------------------------------------------------------------
+# szenarien importieren/exportieren----------------------------------------------------------------------------
     datei = st.file_uploader("Szenario laden (.json)", type=["json"])
     if datei is not None and st.session_state.get("letzte_json_id") != datei.file_id:
         try:
             daten = json.load(datei)
             st.session_state["szenario_name"] = daten.get("name", "")
+            st.session_state["szenario_beschreibung"] = daten.get("beschreibung", "")
+            st.session_state["seed_text"] = daten.get("seed", "145")
+            if "modus" in daten:
+                st.session_state["simulationsmodus"] = daten["modus"]
+                st.session_state["letzter_modus"] = daten["modus"]
+            if "anzahl" in daten:
+                st.session_state["anzahl"] = int(daten["anzahl"])
             for bereich in ("simulation", "speicher", "kosten"):
                 for k, v in daten.get(bereich, {}).items():
                     st.session_state[k] = v
@@ -181,13 +176,33 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
 
 
 
+    modi = ["Einzelsimulation", "Monte-Carlo-Simulation"]
+    modus = st.radio(
+        "Simulationsmodus", modi, horizontal=True, key="simulationsmodus",
+        index=modi.index(st.session_state.get("letzter_modus", modi[0])),
+    )
+    st.session_state["letzter_modus"] = modus
+    monte_carlo = modus == "Monte-Carlo-Simulation"
+
+
+
+
+    
+
+
+
+
+
+
+
+
     with st.form("simulation_form"):
         szenario_name = st.text_input(
             "Szenarioname", placeholder="z. B. Ausbauziel 2030", key="szenario_name",
         )
         if monte_carlo:
-            anzahl = st.number_input("Anzahl der Durchläufe", min_value=1, value=10, step=1)
-            seed_text = st.text_input("Monte-Carlo-Seed (optional)", placeholder="Leer lassen für Zufall")
+            anzahl = st.number_input("Anzahl der Durchläufe", min_value=1, value=10, step=1, key="anzahl",)
+            seed_text = st.text_input("Monte-Carlo-Seed (optional)", placeholder="Leer lassen für Zufall", key="seed_text",)
         else:
             szenario_beschreibung = st.text_area(
                 "Szenario-Beschreibung", placeholder="Kurze Beschreibung des Szenarios …", key="szenario_beschreibung",
@@ -669,10 +684,16 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
 
         st.session_state["letztes_szenario"] = {
             "name": szenario_name,
+            "beschreibung": st.session_state.get("szenario_beschreibung", ""),
+            "modus": modus,
+            "anzahl": int(anzahl) if monte_carlo else int(st.session_state.get("anzahl", 10)),
+            "seed": str(seed),
             "simulation": simulation,
             "speicher": speicher,
             "kosten": kosten,
         }
+
+        
 
     if "letztes_szenario" in st.session_state:
         dateiname = (st.session_state["letztes_szenario"]["name"] or "szenario").strip().replace(" ", "_")
