@@ -201,7 +201,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
             "Szenarioname", placeholder="z. B. Ausbauziel 2030", key="szenario_name",
         )
         if monte_carlo:
-            anzahl = st.number_input("Anzahl der Durchläufe", min_value=1, value=10, step=1, key="anzahl",)
+            anzahl = st.number_input("Anzahl der Simulationsdurchläufe", min_value=1, value=10, step=1, key="anzahl",)
             seed_text = st.text_input("Monte-Carlo-Seed (optional)", placeholder="Leer lassen für Zufall", key="seed_text",)
         else:
             szenario_beschreibung = st.text_area(
@@ -209,8 +209,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
             )
             seed_text = st.text_input(
                 "Master-Seed", value="145", placeholder="Leer lassen für Zufall",
-                help="Wetterjahre: 145 durchschnittlich, 2767 viele Dunkelflauten, "
-                     "1734 wenige Dunkelflauten und viele Hellbriesen.", key="seed_text",
+                key="seed_text",
             )
 
         #---------- box erzeugung ----------
