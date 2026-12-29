@@ -485,9 +485,6 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     )
                     
                     
-                    
-                    
-                    
                 with col_rechts:
                     n_reserve = st.number_input(
                         "Wirkungsgrad Reserve [%]",
@@ -506,7 +503,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     )
 
                 st.divider()
-                st.markdown("**Pumpspeicher (PSW) optional**")
+                st.markdown("**Pumpspeicher (PSW)**")
                 col_links, col_rechts = st.columns(2)
                 with col_links:
                     n_psw_ges = st.number_input(
