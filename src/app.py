@@ -438,6 +438,20 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                         step=5.0,
                         key="start_kurz_prozent",
                     )
+                    vorladen_aktiv = st.checkbox(
+                        "Batterie bedarfsgerecht vorladen (Peak-Shaving)",
+                        value=False,
+                        key="vorladen_aktiv",
+                        help="Lädt die Batterie per Just-in-Time-Rückwärtsrechnung nur vor drohenden Versorgungslücken vor (bis 2044 H2 + Reserve, ab 2045 nur H2).",
+                    )
+                    lookahead_stunden = st.number_input(
+                        "Prognosehorizont Vorladen [h]",
+                        min_value=1,
+                        max_value=168,
+                        value=48,
+                        step=6,
+                        key="lookahead_stunden",
+                    )
                     
                     
                     
@@ -657,6 +671,8 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
             start_kurz_prozent=start_kurz_prozent,
             start_lang_prozent=start_lang_prozent,
             min_lang_prozent=min_lang_prozent,
+            vorladen_aktiv=vorladen_aktiv,
+            lookahead_stunden=lookahead_stunden,
         )
 
 #szenario speichern/laden------------------------------------
