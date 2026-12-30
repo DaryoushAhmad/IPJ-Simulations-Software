@@ -58,6 +58,7 @@ def simuliere_speicher_jahr(
     start_kurz_mwh: float = 0.0,
     start_lang_mwh: float = 0.0,
     start_psw_mwh: float = 0.0,
+    min_lang_prozent: float = 30.0,
 ):
     """
     Simuliert kurzzeitspeicher, H2 langeitspeicher und reservekraftwerke im 15min takt für ein jahr.
@@ -117,7 +118,8 @@ def simuliere_speicher_jahr(
     #laufvariablen für aktuellen füllstand, füllstand kann nicht größer als kapazität sein; fehlerhandling
     kurz_fuellstand_aktuell = min(start_kurz_mwh, kurz_c_mwh) #nehmen den aktuellen füllstand
     psw_fuellstand_aktuell = min(start_psw_mwh, psw_c_mwh)
-    lang_fuellstand_aktuell = min(start_lang_mwh, lang_c_mwh) 
+    lang_fuellstand_aktuell = min(start_lang_mwh, lang_c_mwh)
+    min_lang_mwh = lang_c_mwh * (min_lang_prozent / 100)
 
 
 
@@ -181,7 +183,8 @@ def simuliere_speicher_jahr(
 
 
             #3. langzeitspeicher mit restlicher fehlmenge entladen
-            lang_verfuegbar_netz_mwh = lang_fuellstand_aktuell * n_lang_entladen #strommenge, die langzeitspeicher ans netz abgeben kann inkl verluste
+            lang_verfuegbar_mwh = max(0.0, lang_fuellstand_aktuell - min_lang_mwh) #alles über kissengas grenze ist nutzbar
+            lang_verfuegbar_netz_mwh = lang_verfuegbar_mwh * n_lang_entladen #strommenge, die langzeitspeicher ans netz abgeben kann inkl verluste
             lang_netz_abgabe_mwh = min(fehlmenge_rest_mwh, lang_entladen_p_mwh, lang_verfuegbar_netz_mwh) #entscheiden was aktuell bottleneck ist
 
             lang_fuellstand_aktuell = lang_fuellstand_aktuell - lang_netz_abgabe_mwh / n_lang_entladen #speicher entladen inkl verluste
@@ -321,10 +324,12 @@ def simuliere_speicher_zeitraum(
     start_kurz_prozent: float = 0.0, #startwert für speicher in %
     start_psw_prozent: float = 0.0,  
     start_lang_prozent: float = 0.0, #startwert für speicher in %
+
+    min_lang_prozent=30.0, #h2 speicher nur auf maximal 30% entladen
 ):
-    """
-    rechnet alle jahre von 2027 bis zieljahr durch, skaliert von START_2026 hoch und übergibt den füllstand vom 31.12 ans nächste jahr
-    """
+    
+    #rechnet alle jahre von 2027 bis zieljahr durch, skaliert von START_2026 hoch und übergibt den füllstand vom 31.12 ans nächste jahr
+    
 
     ergebnis_neu={} #neues dictionary für die fertigen dfs inkl speicherergebnisse anlegen
     gesamt_schritte=zielJahr-2026 #anzahl der jahre zum hochskalieren
@@ -336,6 +341,9 @@ def simuliere_speicher_zeitraum(
     start_psw=0.0
     start_lang=0.0
 
+
+
+    
 
 
     #alle simulierten jahre chronologisch sortiert durchgehen
@@ -384,6 +392,7 @@ def simuliere_speicher_zeitraum(
             start_kurz_mwh=start_kurz,
             start_psw_mwh=start_psw,
             start_lang_mwh=start_lang,
+            min_lang_prozent=min_lang_prozent,
         )
 
 
