@@ -483,6 +483,14 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                         step=5.0,
                         key="start_lang_prozent",
                     )
+                    min_lang_prozent = st.number_input(
+                        "Mindestfüllstand H2-Speicher (Kissengas) [%]",
+                        min_value=0.0,
+                        max_value=100.0,
+                        value=30.0,
+                        step=5.0,
+                        key="min_lang_prozent",
+                    )
                     
                     
                 with col_rechts:
