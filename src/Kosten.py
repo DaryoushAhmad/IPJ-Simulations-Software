@@ -35,9 +35,9 @@ import math
     """
 PV_PARAMS = {
     "lebensdauer_a": 30,
-    "wacc_real": 0.034,
-    "capex_2024_eur_kw": {"niedrig": 875.0, "hoch": 1550.0}, #Basiswert
-    "opex_fix_eur_kw_a": 19.0,
+    "wacc_real": 0.035,
+    "capex_2024_eur_kw": {"niedrig": 808.0, "mittel": 1047.0, "hoch": 1286.0}, #Basiswert
+    "opex_fix_eur_kw_a": 17.8,
     "ertragszuwachs_a": 0.0,
     "opex_var_eur_kwh": 0.0,
     "degradation": 0.0025,
@@ -131,7 +131,7 @@ def berechne_pv_kosten_aus_simulation(
 WOFFSHORE_PARAMS={
     "lebensdauer_a": 25,
     "wacc_real": 0.06,
-    "capex_2024_eur_kw": {"niedrig": 2200.0, "hoch": 3400.0}, #Basiswert
+    "capex_2024_eur_kw": {"niedrig": 2200.0,"mittel": 2800.0, "hoch": 3400.0}, #Basiswert
     "opex_fix_eur_kw_a": 39.0,
     "opex_var_eur_kwh": 0.008,
     "ertragszuwachs_a": 0.0,
@@ -224,7 +224,7 @@ def berechne_woffshore_kosten_aus_simulation(
 WONSHORE_PARAMS={
     "lebensdauer_a": 25,
     "wacc_real": 0.039,
-    "capex_2024_eur_kw": {"niedrig": 1300.0, "hoch": 1900.0}, #Basiswert
+    "capex_2024_eur_kw": {"niedrig": 1300.0, "mittel": 1600.0, "hoch": 1900.0}, #Basiswert
     "opex_fix_eur_kw_a": 32.0,
     "opex_var_eur_kwh": 0.007,
     "ertragszuwachs_a": 0.005, #Wird nicht verwendet, da wir vlh in Simulation berechnen
@@ -316,15 +316,15 @@ def berechne_wonshore_kosten_aus_simulation(
 BIOMASSE_PARAMS={
     "lebensdauer_a": 25,
     "wacc_real": 0.042,
-    "capex_2024_eur_kw": {"niedrig": 2894.0, "hoch": 5788.0}, #Basiswert
-    "opex_fix_eur_kw_a": {"niedrig": 115.8, "hoch": 231.5}, 
+    "capex_2024_eur_kw": {"niedrig": 2894.0, "mittel": 4341.0, "hoch": 5788.0}, #Basiswert
+    "opex_fix_eur_kw_a": {"niedrig": 115.8, "mittel": 173.6, "hoch": 231.5}, 
     "opex_var_eur_kwh": 0.004,
     "wirkungsgrad_el": 0.4,
     "substrat_stuetzjahre": [2024,2030,2035,2040,2045],
     "substratpreis_eur_mwh_th": [87.5, 99.6, 103.3, 106.7, 110.2],
     "ertragszuwachs_a": 0.0,
     "degradation": 0.0,
-    "lernrate": 0, #LERNRATE FEHLT DER WERT, da es keine Lernkurve gibt
+    "lernrate": 0.05, #Lernrate  neu hinzugekommen
     "basis_leistung_biomasse_gw": 9.04,    
     }
 
@@ -336,7 +336,7 @@ def _barwertfaktoren_biomasse():
     af = (1.0 - (1.0 + wacc) ** (-lebensdauer)) / wacc #Excel Annuitätenfaktor: (1-(1+WACCreal)^-Lebensdauer)/WACCreal
     q = (1.0 - degradation) / (1.0 + wacc) #Hilfsfunktion
     ef = (1.0 / (1.0 + wacc)) * (1.0 - q**lebensdauer) / (1.0 - q) #Excel Energie-Barwertfaktor: (1/(1+WACCreal))*(1-((1-Degration)/(1+WACCreal))^lebensdauer)/(1-(1-Degration)/(1+WACCreal))
-    lernkurve = 0 #Keine Lernkurve enthalten
+    lernkurve = math.log(1.0 - BIOMASSE_PARAMS["lernrate"]) / math.log(2.0) #Keine Lernkurve enthalten
 
     return af, ef, lernkurve #Zur Berechnung zurückgeben
 
@@ -426,9 +426,9 @@ ergebnis_dict: dict,
 
 WASSERKRAFT_PARAMS={
     "lebensdauer_a": 20,
-    "wacc_real": 0.05, #FEHLT
-    "capex_2024_eur_kw": {"niedrig": 3000.0, "hoch": 7000.0}, #Basiswert
-    "opex_fix_eur_kw_a": {"niedrig": 45.0, "hoch": 210.0}, 
+    "wacc_real": 0.04, #ergänzt
+    "capex_2024_eur_kw": {"niedrig": 3000.0, "mittel": 5000.0, "hoch": 7000.0}, #Basiswert
+    "opex_fix_eur_kw_a": {"niedrig": 45.0, "mittel": 127.5, "hoch": 210.0}, 
     "opex_var_eur_kwh": 0.0, #FEHLT
     "ertragszuwachs_a": 0.0, #FEHLT
     "degradation": 0.005,
@@ -516,13 +516,12 @@ ergebnis_dict: dict,
 
 
 #--------------------------------------------------------------------------------
-# NOCH NICHT UMSETZUNGSFÄHIG DA ICH KAIS ALGORITHMIK NOCH NACHVOLLZIEHEN MUSS
 
 BATTERIESPEICHER_PARAMS={
     "lebensdauer_a": 15,
-    "wacc_real": 0.07,
-    "capex_2024_eur_kw": {"niedrig": 450.0, "hoch": 800.0}, #Basiswert
-    "opex_fix_eur_kw_a": {"niedrig": 13.50, "hoch": 24.0}, 
+    "wacc_real": 0.07, #Fehlt in neuer Version
+    "capex_2024_eur_kw": {"niedrig": 431.0, "mittel": 577, "hoch": 722.0}, #Basiswert
+    "opex_fix_eur_kw_a": {"niedrig": 13.50, "mittel": 18.75, "hoch": 24.0}, #Fehlt in neuer Version v9
     "opex_var_eur_kwh": 0.0,
     "ertragszuwachs_a": 0.0,
     "degradation": 0.0,
@@ -625,7 +624,7 @@ ergebnis_dict: dict,
 LANGZEIT_H2_PARAMS={
     "lebensdauer_a": 30,
     "wacc_real": 0.069,
-    "capex_2024_eur_kw": {"niedrig": 1100.0, "hoch": 2400.0}, #Basiswert
+    "capex_2024_eur_kw": {"niedrig": 1100.0, "mittel": 1750.0, "hoch": 2400.0}, #Basiswert
     "opex_fix_eur_kw_a": 25.0, 
     "opex_var_eur_kwh": 0.005, #Brennstoff und wirkungsgrade folgen
     "ertragszuwachs_a": 0.0,
@@ -752,7 +751,7 @@ ergebnis_dict: dict,
 RESERVEKRAFTWERKE_PARAMS={
     "lebensdauer_a": 30,
     "wacc_real": 0.064,
-    "capex_2024_eur_kw": {"niedrig": 900, "hoch": 1300.0}, #Basiswert
+    "capex_2024_eur_kw": {"niedrig": 900, "mittel": 1100.0, "hoch": 1300.0}, #Basiswert
     "opex_fix_eur_kw_a": 20.0, 
     "opex_var_eur_kwh": 0.005,
     "ertragszuwachs_a": 0.0,

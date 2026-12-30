@@ -17,7 +17,7 @@
 
 #imports
 import secrets
-import json
+
 import streamlit as st
 import pandas as pd
 #import gc#garbage collector zum reinigen des RAM speichers
@@ -138,7 +138,7 @@ elif(auswahl_nav=="Zeitreihen-Analyse"):
 
 
 
-#---------- tab3 simulation ----------------------------------------------------------------------------------------------------------------
+#---------- tab3 simulation ----------
 elif(auswahl_nav=="Szenario-Konfiguration"):
     #st.title("3. coming soon...")
     
@@ -146,35 +146,6 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
     st.header("Szenario-Konfigurator")
     #st.subheader("Szenario erstellen(noch nicht lauffähig)")
     
-# szenarien importieren/exportieren----------------------------------------------------------------------------
-    datei = st.file_uploader("Szenario laden (.json)", type=["json"])
-    if datei is not None and st.session_state.get("letzte_json_id") != datei.file_id:
-        try:
-            daten = json.load(datei)
-            st.session_state["szenario_name"] = daten.get("name", "")
-            st.session_state["szenario_beschreibung"] = daten.get("beschreibung", "")
-            st.session_state["seed_text"] = daten.get("seed", "145")
-            if "modus" in daten:
-                st.session_state["simulationsmodus"] = daten["modus"]
-                st.session_state["letzter_modus"] = daten["modus"]
-            if "anzahl" in daten:
-                st.session_state["anzahl"] = int(daten["anzahl"])
-            for bereich in ("simulation", "speicher", "kosten"):
-                for k, v in daten.get(bereich, {}).items():
-                    st.session_state[k] = v
-            st.session_state["letzte_json_id"] = datei.file_id
-            st.success(f"Geladen: {daten.get('name', 'Szenario')}")
-        except Exception as e:
-            st.error(f"Fehler beim Lesen der JSON-Datei: {e}")
-
-    #-----------------------------------------------------------------------------------------------------
-
-
-
-
-
-
-
 
     modi = ["Einzelsimulation", "Monte-Carlo-Simulation"]
     modus = st.radio(
@@ -184,32 +155,21 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
     st.session_state["letzter_modus"] = modus
     monte_carlo = modus == "Monte-Carlo-Simulation"
 
-
-
-
-    
-
-
-
-
-
-
-
-
     with st.form("simulation_form"):
         szenario_name = st.text_input(
-            "Szenarioname", placeholder="z. B. Ausbauziel 2030", key="szenario_name",
+            "Szenarioname", placeholder="z. B. Ausbauziel 2030"
         )
         if monte_carlo:
-            anzahl = st.number_input("Anzahl der Simulationsdurchläufe", min_value=1, value=10, step=1, key="anzahl",)
-            seed_text = st.text_input("Monte-Carlo-Seed (optional)", placeholder="Leer lassen für Zufall", key="seed_text",)
+            anzahl = st.number_input("Anzahl der Durchläufe", min_value=1, value=10, step=1)
+            seed_text = st.text_input("Monte-Carlo-Seed (optional)", placeholder="Leer lassen für Zufall")
         else:
             szenario_beschreibung = st.text_area(
-                "Szenario-Beschreibung", placeholder="Kurze Beschreibung des Szenarios …", key="szenario_beschreibung",
+                "Szenario-Beschreibung", placeholder="Kurze Beschreibung des Szenarios …"
             )
             seed_text = st.text_input(
                 "Master-Seed", value="145", placeholder="Leer lassen für Zufall",
-                key="seed_text",
+                help="Wetterjahre: 145 durchschnittlich, 2767 viele Dunkelflauten, "
+                     "1734 wenige Dunkelflauten und viele Hellbriesen.",
             )
 
         #---------- box erzeugung ----------
@@ -222,24 +182,21 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     "Photovoltaik-Leistung [GW]",
                     min_value=0.0,
                     value=396.25,
-                    step=10.0,
-                    key="leistung_pv",
+                    step=10.0
                 )
 
                 leistung_onshore = st.number_input(
                     "Wind-Onshore-Leistung [GW]",
                     min_value=0.0,
                     value=169.5,
-                    step=10.0,
-                    key="leistung_onshore",
+                    step=10.0
                 )
 
                 leistung_offshore = st.number_input(
                     "Wind-Offshore-Leistung [GW]",
                     min_value=0.0,
                     value=64.3,
-                    step=10.0,
-                    key="leistung_offshore",
+                    step=10.0
                 )
 
             with col_rechts:
@@ -247,16 +204,14 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     "Biomasse-Leistung [GW]",
                     min_value=0.0,
                     value=2.0,
-                    step=1.0,
-                    key="leistung_biomasse",
+                    step=1.0
                 )
 
                 leistung_wasserkraft = st.number_input(
                     "Wasserkraft-Leistung [GW]",
                     min_value=0.0,
                     value=6.0,
-                    step=1.0,
-                    key="leistung_wasserkraft",
+                    step=1.0
                 )
                 
                 zielJahr = st.number_input(
@@ -264,8 +219,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     min_value=2027,
                     max_value=2050,
                     value=2045,
-                    step=1,
-                    key="zielJahr",                 
+                    step=1,                    
                 )
                 
         #---------- box verbrauch ----------
@@ -278,7 +232,6 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     "Referenz Jahr Verbrauch",
                     options=["2020", "2021", "2022", "2023", "2024", "2025"],
                     index=5,
-                    key="verbrauchsReferenzJahr",
                 )
 
                 st.markdown("**Wärmepumpen**")
@@ -287,14 +240,12 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     min_value=0,
                     value=11_250_000,
                     step=100_000,
-                    key="wpBestandZiel",
                 )
                 wpVerbrauch_kWh = st.number_input(
                     "Stromverbrauch je WP [kWh/Jahr]",
                     min_value=0.0,
                     value=3000.0,
                     step=100.0,
-                    key="wpVerbrauch_kWh",
                 )
             
             with col_rechts:
@@ -302,8 +253,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     "Gesamtverbrauch in [TWh]",
                     min_value=0.1,
                     value=1000.0,
-                    step=10.0,
-                    key="gesamtVerbrauchIn_TWh",
+                    step=10.0
                 )
 
                 st.markdown("**Elektromobilität (BEV-Pkw)**")
@@ -312,14 +262,12 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     min_value=0,
                     value=28_900_000,
                     step=500_000,
-                    key="emBestandZiel",
                 )
                 emVerbrauch_kWh = st.number_input(
                     "Stromverbrauch je E-Auto [kWh/Jahr]",
                     min_value=0.0,
                     value=1750.0,
                     step=100.0,
-                    key="emVerbrauch_kWh",
                 )
 
             st.markdown("**Gewichtung Ladeprofile Elektromobilität [%]**")
@@ -333,7 +281,6 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     max_value=100.0,
                     value=25.0,
                     step=5.0,
-                    key="gewichtImmediate",
                 )
                 gewichtHome = st.number_input(
                     "Home (Zuhause) [%]",
@@ -341,7 +288,6 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     max_value=100.0,
                     value=25.0,
                     step=5.0,
-                    key="gewichtHome",
                 )
 
             with col_rechts:
@@ -351,7 +297,6 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     max_value=100.0,
                     value=25.0,
                     step=5.0,
-                    key="gewichtBalanced",
                 )
                 gewichtNight = st.number_input(
                     "Night (Nachtladen) [%]",
@@ -359,7 +304,6 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     max_value=100.0,
                     value=25.0,
                     step=5.0,
-                    key="gewichtNight",
                 )
                 
                 
@@ -375,14 +319,12 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     min_value=0.0,
                     value=480.0,
                     step=5.0,
-                    key="kurz_c_gwh",
                 )
                 speicher_kurz_leistung_gw = st.number_input(
                     "Lade-/Entladeleistung [GW]",
                     min_value=0.0,
                     value=102.0,
                     step=5.0,
-                    key="kurz_p_gw",
                 )
                 st.markdown("**Pumpspeicher (Bestand)**")
                 psw_c_gwh = st.number_input(
@@ -390,14 +332,12 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     min_value=0.0,
                     value=40.0,
                     step=1.0,
-                    key="psw_c_gwh",
                 )
                 psw_p_gw = st.number_input(
                     "Leistung Pumpspeicher [GW]",
                     min_value=0.0,
                     value=10.1,
                     step=0.5,
-                    key="psw_p_gw",
                 )
                 st.caption("Bestand am deutschen Netz, wird sich voraussichtlich nihct großartig ändern")
 
@@ -408,28 +348,24 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     min_value=0.0,
                     value=80.0,
                     step=5.0,
-                    key="lang_c_twh",
                 )
                 speicher_lang_laden_gw = st.number_input(
                     "Elektrolyseur-Leistung (Laden) [GW]",
                     min_value=0.0,
                     value=37.0,
                     step=1.0,
-                    key="lang_laden_p_gw",
                 )
                 speicher_lang_entladen_gw = st.number_input(
                     "Rückverstromung (Entladen) [GW]",
                     min_value=0.0,
                     value=38.0,
                     step=1.0,
-                    key="lang_entladen_p_gw",
                 )
                 reserve_leistung_gw = st.number_input(
                     "Reservekraftwerke [GW]",
                     min_value=0.0,
                     value=58.5,
                     step=1.0,
-                    key="reserve_p_gw",
                 )
                 
                 
@@ -444,7 +380,6 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                         max_value=100.0,
                         value=88.0,
                         step=1.0,
-                        key="n_kurz_ges_prozent",
                     )
                     start_kurz_prozent=st.number_input(
                         "Startfüllstand Kurzzeitspeicher 2027 [%]",
@@ -452,7 +387,6 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                         max_value=100.0,
                         value=0.0,
                         step=5.0,
-                        key="start_kurz_prozent",
                     )
                     
                     
@@ -465,7 +399,6 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                         max_value=100.0,
                         value=68.4,
                         step=1.0,
-                        key="n_lang_laden_prozent",
                     )
                     n_lang_entladen = st.number_input(
                         "Wirkungsgrad H2-Entladen [%]",
@@ -473,7 +406,6 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                         max_value=100.0,
                         value=62.0,
                         step=1.0,
-                        key="n_lang_entladen_prozent",
                     )
                     start_lang_prozent=st.number_input(
                         "Startfüllstand H2-Speicher 2027 [%]",
@@ -481,8 +413,10 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                         max_value=100.0,
                         value=0.0,
                         step=5.0,
-                        key="start_lang_prozent",
                     )
+                    
+                    
+                    
                     
                     
                 with col_rechts:
@@ -492,27 +426,23 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                         max_value=100.0,
                         value=62.0,
                         step=1.0,
-                        key="n_reserve_prozent",
                     )
                     co2_faktor_g_kwh = st.number_input(
                         "CO2-Faktor Reserve von Erdgas [g/kWh]",
                         min_value=0.01,
                         value=380.0,
                         step=10.0,
-                        key="co2_faktor_g_kwh",
                     )
 
                 st.divider()
-                st.markdown("**Pumpspeicher (PSW)**")
+                st.markdown("**Pumpspeicher (PSW) optional**")
                 col_links, col_rechts = st.columns(2)
                 with col_links:
                     n_psw_ges = st.number_input(
                         "Wirkungsgrad Pumpspeicher [%]",
-                        value=78.0,
                         min_value=0.01,
                         max_value=100.0,
                         step=1.0,
-                        key="n_psw_ges_prozent",
                     )
 
                 with col_rechts:
@@ -522,7 +452,6 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                         max_value=100.0,
                         value=0.0,
                         step=5.0,
-                        key="start_psw_prozent",
                     )
                 
                 #-----------------------
@@ -530,7 +459,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
 
         if monte_carlo:
             kosten_variante = st.selectbox(
-                "Kostenszenario für alle Technologien", ["Ohne Kosten", "niedrig", "hoch"], key="kosten_variante",
+                "Kostenszenario für alle Technologien", ["Ohne Kosten", "niedrig", "mittel", "hoch"]
             )
         else:
             with st.container(border=True):
@@ -541,7 +470,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     st.markdown("Photovoltaik")
                     variante_pv = st.select_slider(
                         "Kostenszenario wählen:",
-                        options=["niedrig", "hoch"],
+                        options=["niedrig", "mittel","hoch"],
                         value="niedrig",
                         key="slider_kosten_pv",
                     )
@@ -550,7 +479,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     st.markdown("Wind Onshore")
                     variante_onshore = st.select_slider(
                         "Kostenszenario wählen:",
-                        options=["niedrig", "hoch"],
+                        options=["niedrig", "mittel", "hoch"],
                         value="niedrig",
                         key="slider_kosten_onshore",
                     )
@@ -559,7 +488,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     st.markdown("Wind Offshore")
                     variante_offshore = st.select_slider(
                         "Kostenszenario wählen:",
-                        options=["niedrig", "hoch"],
+                        options=["niedrig", "mittel", "hoch"],
                         value="niedrig",
                         key="slider_kosten_offshore",
                     )
@@ -568,7 +497,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     st.markdown("Biomasse")
                     variante_biomasse = st.select_slider(
                         "Kostenszenario wählen:",
-                        options=["niedrig", "hoch"],
+                        options=["niedrig", "mittel", "hoch"],
                         value="niedrig",
                         key="slider_kosten_biomasse",
                     )
@@ -579,7 +508,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     st.markdown("Wasserkraft")
                     variante_wasserkraft = st.select_slider(
                         "Kostenszenario wählen:",
-                        options=["niedrig", "hoch"],
+                        options=["niedrig", "mittel", "hoch"],
                         value="niedrig",
                         key="slider_kosten_wasserkraft",
                     )
@@ -588,7 +517,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     st.markdown("Batteriespeicher")
                     variante_batterie=st.select_slider(
                         "Kostenszenario wählen:",
-                        options=["niedrig", "hoch"],
+                        options=["niedrig", "mittel", "hoch"],
                         value="niedrig",
                         key="slider_kosten_batteriespeicher",
 
@@ -597,7 +526,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     st.markdown("Langzeitspeicher $H_2$")
                     variante_gud_h2 = st.select_slider(
                         "Kostenszenario wählen:",
-                        options=["niedrig", "hoch"],
+                        options=["niedrig", "mittel", "hoch"],
                         value="niedrig",
                         key="slider_kosten_gud_h2",
                     )
@@ -606,7 +535,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     st.markdown("Reservekraftwerke (Gas)")
                     variante_reservekraftwerk = st.select_slider(
                         "Kostenszenario wählen:",
-                        options=["niedrig", "hoch"],
+                        options=["niedrig", "mittel", "hoch"],
                         value="niedrig",
                         key="slider_kosten_reservekraftwerk",
                     )
@@ -649,7 +578,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
             psw_c_gwh=psw_c_gwh,
             psw_p_gw=psw_p_gw,
             start_psw_prozent=start_psw_prozent,
-            n_psw_ges_prozent=n_psw_ges,
+            n_psw_ges=n_psw_ges,
             lang_c_twh=speicher_lang_kapazitaet_twh,
             lang_laden_p_gw=speicher_lang_laden_gw,
             lang_entladen_p_gw=speicher_lang_entladen_gw,
@@ -662,49 +591,6 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
             start_kurz_prozent=start_kurz_prozent,
             start_lang_prozent=start_lang_prozent,
         )
-
-#szenario speichern/laden------------------------------------
-        if monte_carlo:
-            kosten = {"kosten_variante": kosten_variante}
-        else:
-            kosten = {
-                "slider_kosten_pv": variante_pv,
-                "slider_kosten_onshore": variante_onshore,
-                "slider_kosten_offshore": variante_offshore,
-                "slider_kosten_biomasse": variante_biomasse,
-                "slider_kosten_wasserkraft": variante_wasserkraft,
-                "slider_kosten_batteriespeicher": variante_batterie,
-                "slider_kosten_gud_h2": variante_gud_h2,
-                "slider_kosten_reservekraftwerk": variante_reservekraftwerk,
-            }
-
-        st.session_state["letztes_szenario"] = {
-            "name": szenario_name,
-            "beschreibung": st.session_state.get("szenario_beschreibung", ""),
-            "modus": modus,
-            "anzahl": int(anzahl) if monte_carlo else int(st.session_state.get("anzahl", 10)),
-            "seed": str(seed),
-            "simulation": simulation,
-            "speicher": speicher,
-            "kosten": kosten,
-        }
-
-        
-
-    if "letztes_szenario" in st.session_state:
-        dateiname = (st.session_state["letztes_szenario"]["name"] or "szenario").strip().replace(" ", "_")
-        st.download_button(
-            label="Szenario speichern (.json)",
-            data=json.dumps(st.session_state["letztes_szenario"], indent=2, ensure_ascii=False),
-            file_name=f"{dateiname}.json",
-            mime="application/json",
-        )
-#------------------------------------------------------------
-
-
-
-
-
 
     if monte_carlo:
         if simulation_starten:
@@ -1375,6 +1261,102 @@ elif(auswahl_nav=="Simulationsdiagramme"):
 
     
 
+
+
+
+
+
+
+
+
+
+    
+
+
+
+
+
+
+
+
+
+
+    
+    # #2 spalten erstellen für version und autor
+    # col_links, col_rechts=st.columns(2)
+    # with col_links:
+    #     szenario_version=st.text_input(
+    #         "Szenario-Version", value="(erforderlich)"
+    #     )
+    # with col_rechts:
+    #     szenario_autor=st.text_input(
+    #         "Szenario-Autor", value="(erforderlich)"
+    #     )
+    # st.divider()
+
+
+# #abschnitt last(verbrauch) pro sektor ----------
+#     st.subheader("Last(verbrauch)-pro Sektor")
+#     st.write("Haushalte(Standardlastprofil)")
+    
+    
+#     szenario_lastprofil_haushalt_basis=st.text_input(
+#             "Lastprofil für Haushalt_Basis", value=""
+#         )
+    
+    
+    # #2 spalten erstellen für verbrauch hausalte 2030 und 2045
+    # col_links, col_rechts=st.columns(2)
+    # with col_links:
+    #     szenario_eingabe_verbrauch_haushalt_2030=st.number_input(
+    #         "Verbrauch Haushalte[TWh] 2030", value=120
+    #     )
+    # with col_rechts:
+    #     szenario_eingabe_verbrauch_haushalt_2045=st.number_input(
+    #         "Verbrauch Haushalte[TWh] 2045", value=120
+    #     )
+        
+        
+        
+        
+ 
+
+
+
+
+#---------- wärmepumpem ----------
+    #st.divider()
+    #st.subheader("neue Parameter")
+    
+    #2030
+    #st.write("Jahr 2030")
+    
+    #2 spalten erstellen für verbrauch installierte wp(stück) + wärmebedarf
+    #col_links, col_rechts=st.columns(2)
+    #with col_links:
+     #   szenario_eingabe_installierte_wp_2030=st.number_input(
+      #      "Installierte WP(Stück)", value=3000000
+       # )
+           
+    #with col_rechts:
+     #   szenario_waermebedarf_wp_in_kwprojahr_2030=st.number_input(
+      #      "Wärmebedarf/Wp[kWh/Jahr]", value=51000
+       # )
+        
+        
+    #2 spalten erstellen für cop und wetterdaten
+    #col_links, col_rechts=st.columns(2)
+    #with col_links:
+    #    szenario_eingabe_cop_2030=st.number_input(
+    #        "COP Ø 2030", value=3.40
+    #    )
+        
+    #with col_rechts:
+    #    szenario_eingabe_wetterdaten_2030=st.number_input(
+     #       "Wetterdaten"
+     #   )
+        
+        
         
         
         
