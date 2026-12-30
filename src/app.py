@@ -399,7 +399,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                     step=0.5,
                     key="psw_p_gw",
                 )
-                st.caption("Bestand am deutschen Netz, wird sich voraussichtlich nihct großartig ändern")
+                st.caption("Bestand am deutschen Netz, wird sich voraussichtlich nicht großartig ändern")
 
             with col_mitte:
                 st.markdown("**Langzeitspeicher (H2) & Reservekraftwerke**")
