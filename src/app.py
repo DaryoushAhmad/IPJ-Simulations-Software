@@ -669,6 +669,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
             co2_faktor_g_kwh=co2_faktor_g_kwh,
             start_kurz_prozent=start_kurz_prozent,
             start_lang_prozent=start_lang_prozent,
+            min_lang_prozent=min_lang_prozent,
         )
 
 #szenario speichern/laden------------------------------------
@@ -859,7 +860,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
             
             #anzeige vom buttonklick entkoppeln ?
             #später hinzufügen------
-            st.session_state["verbrauchsReferenzJahr"] = verbrauchsReferenzJahr
+            st.session_state["letztes_verbrauchsReferenzJahr"] = verbrauchsReferenzJahr
             st.session_state["df_simulationen"] = ergebnis_dict
             st.success(f"Simulation bis {zielJahr} abgeschlossen! Master-Seed: {seed}")
 
@@ -942,7 +943,7 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
 
 #--------Tab 4 Diagramme-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 #Marios, Kai, Dary
-#bearbeitet von kai, st.titel=... gibts nicht! Nutze lieber st.suberheader("text")
+
 
 elif(auswahl_nav=="Simulationsdiagramme"):
     st.header("Ergebnisse der letzten Einzelsimulation")
@@ -1347,7 +1348,7 @@ elif(auswahl_nav=="Simulationsdiagramme"):
         st.plotly_chart(fig,width='stretch')
 
         #Erzeugung/Verbrauch alleine als line
-        st.info(f"Verwendetes Verbrauchsprofil: {st.session_state['verbrauchsReferenzJahr']}")
+        st.info(f"Verwendetes Verbrauchsprofil: {st.session_state['letztes_verbrauchsReferenzJahr']}")
 
         st.subheader("Vergleich Verbrauch Referenzjahr und Auswahljahr")
         fig=plot_verbrauch_referenz(df_simulationen)
