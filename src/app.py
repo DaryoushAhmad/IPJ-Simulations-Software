@@ -439,8 +439,8 @@ elif(auswahl_nav=="Szenario-Konfiguration"):
                         key="start_kurz_prozent",
                     )
                     vorladen_aktiv = st.checkbox(
-                        "Batterie bedarfsgerecht vorladen (Peak-Shaving)",
-                        value=False,
+                        "Batterie bedarfsgerecht vorladen (Lastspitzenkappung)",
+                        value=True,
                         key="vorladen_aktiv",
                         help="Lädt die Batterie per Just-in-Time-Rückwärtsrechnung nur vor drohenden Versorgungslücken vor (bis 2044 H2 + Reserve, ab 2045 nur H2).",
                     )
