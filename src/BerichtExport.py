@@ -1,6 +1,6 @@
 """
 Modul: BerichtExport.py
-Autor: Gemini (KI-generiertes Modul, erstellt für das Projekt IPJ-Simulations-Software)
+Autor: Gemini Neon(KI-generiertes Modul!)
 Beschreibung:
     Kapselt die vollständige Erstellung und den Download eines eigenständigen,
     interaktiven HTML-Simulationsberichts (inkl. PDF-Drucklayout) mit allen
