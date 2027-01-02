@@ -185,7 +185,7 @@ class SimulationReportBuilder:
             kpi = self._compute_year_kpis(year, self._simulations[year])
             rows.append(
                 {
-                    "Jahr": kpi.jahr,
+                    "Jahr": str(kpi.jahr),
                     "Verbrauch [TWh]": kpi.verbrauch_twh,
                     "EE-Erzeugung [TWh]": kpi.ee_erzeugung_twh,
                     "EE-Anteil [%]": kpi.ee_anteil_prozent,
