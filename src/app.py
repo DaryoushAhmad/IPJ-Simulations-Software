@@ -27,6 +27,7 @@ from DataFunktionen import setUpGesamtcsv, setUpJahresStatistikcsv
 from MonteCarloSimulation import simuliereMonteCarlo
 from Simulation import simuliere_ee, berechne_kennzahlen
 from Speicher import simuliere_speicher_zeitraum
+from BerichtExport import zeige_bericht_export_ui
 
 from BerechnungsFunktionen import (
     erzeuge_ee_histogramm,
@@ -991,6 +992,7 @@ elif(auswahl_nav=="Simulationsdiagramme"):
             kpi5.metric("CO2-Emissionen Reservekraftwerke (Betrieb)", f"{co2_mio_t:.2f} Mio. t")
             kpi6.metric("Abregelung / Export", f"{abregelung_twh:.2f} TWh")
             st.divider()
+            zeige_bericht_export_ui(ausgewaehltes_jahr)
 
 #-----------------Kostenberechnung (Marios)-------------------------------
     with st.expander("Gesamte Kostentabelle für die Simulationsjahre"):
